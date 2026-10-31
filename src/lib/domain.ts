@@ -194,6 +194,8 @@ export const SETTING_KEYS = [
   "discount_limit_sales_manager_pct",
   "discount_limit_sales_pct",
   "discount_limit_moderator_pct",
+  "warranty_months",
+  "installment_max_months",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export type AppSettings = Record<SettingKey, number>;
