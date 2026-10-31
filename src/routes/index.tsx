@@ -43,18 +43,17 @@ function Index() {
       </header>
 
       <main className="mx-auto max-w-6xl px-6 pb-16">
-        <section className="panel relative overflow-hidden">
-          <img src={cover.url} alt="معرض العامرية موتو" className="h-[340px] w-full object-cover md:h-[420px]" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
-          <div className="absolute bottom-0 right-0 p-8">
-            <p className="mb-2 inline-flex items-center gap-2 text-sm text-lime">
-              <Bike className="h-4 w-4" /> موتوسيكلات • سكوترات • تروسيكلات
-            </p>
-            <h1 className="text-3xl font-extrabold md:text-5xl">نظام إدارة العامرية موتو</h1>
-            <p className="mt-3 max-w-xl text-muted-foreground">
-              من أول رسالة على واتساب لحد تسليم الموتوسيكل — كل حاجة في مكان واحد.
-            </p>
-          </div>
+        <section className="py-8 md:py-12">
+          <p className="mb-3 inline-flex items-center gap-2 text-sm text-lime">
+            <Bike className="h-4 w-4" /> موتوسيكلات • سكوترات • تروسيكلات
+          </p>
+          <h1 className="text-3xl font-extrabold md:text-5xl">نظام إدارة العامرية موتو</h1>
+          <p className="mt-3 max-w-xl text-muted-foreground">
+            من أول رسالة على واتساب لحد تسليم الموتوسيكل — كل حاجة في مكان واحد.
+          </p>
+        </section>
+        <section className="panel overflow-hidden">
+          <img src={cover.url} alt="معرض العامرية موتو" className="w-full object-cover" />
         </section>
 
         <section className="mt-8 grid gap-4 md:grid-cols-3">
