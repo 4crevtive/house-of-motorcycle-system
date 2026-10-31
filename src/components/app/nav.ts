@@ -20,50 +20,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type NavItem = { to: string; label: string; icon: LucideIcon; params?: Record<string, string> };
-export type NavGroup = { title: string; items: NavItem[]; requires?: "crm" | "inventory" | "audit" | "owner" };
-
-export const PLANNED_MODULES: Record<string, { label: string; phase: string; scope: string[] }> = {
-
-
-  installments: {
-    label: "التقسيط والتحصيل",
-    phase: "المرحلة 5",
-    scope: ["عقود تقسيط مباشر بجداول مرنة", "دفعات جزئية ومبكرة ومتأخرات", "إعادة جدولة مع حفظ النسخ القديمة"],
-  },
-  finance: {
-    label: "الحسابات والخزائن",
-    phase: "المرحلة 5",
-    scope: ["دليل حسابات وقيود مزدوجة", "خزائن وإقفال شيفت", "مصروفات ومديونيات"],
-  },
-  commissions: {
-    label: "العمولات",
-    phase: "المرحلة 6",
-    scope: ["قواعد عمولة بنسخ تاريخية", "استحقاق عند اعتماد البيع", "صرف وتسويات منفصلة"],
-  },
-  "after-sales": {
-    label: "ما بعد البيع والأوراق",
-    phase: "المرحلة 6",
-    scope: ["متابعة أوراق كل موتوسيكل", "الضمان والشكاوى", "تقييم رضا العملاء"],
-  },
-  purchases: {
-    label: "المشتريات",
-    phase: "المرحلة 3",
-    scope: ["طلبات وأوامر شراء بموافقة", "استلام جزئي وفواتير موردين", "مرتجعات الموردين"],
-  },
-  reports: {
-    label: "التقارير والتصدير",
-    phase: "المرحلة 7",
-    scope: ["تقارير المبيعات والأرباح والمخزون الراكد", "Aging للأقساط", "تصدير Excel/CSV/PDF مع سجل"],
-  },
+export type NavItem = {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  params?: Record<string, string>;
+  requires?: "finance" | "stock_buying" | "reports";
 };
-
-const planned = (key: string, icon: LucideIcon): NavItem => ({
-  to: "/modules/$module",
-  params: { module: key },
-  label: PLANNED_MODULES[key]?.label ?? key,
-  icon,
-});
+export type NavGroup = { title: string; items: NavItem[]; requires?: "crm" | "inventory" | "audit" | "owner" };
 
 export const NAV: NavGroup[] = [
   { title: "الرئيسية", items: [{ to: "/dashboard", label: "لوحة التحكم", icon: LayoutDashboard }] },
@@ -92,14 +56,19 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    title: "المراحل القادمة",
+    title: "المالية",
     items: [
-      planned("installments", CreditCard),
-      planned("finance", Landmark),
-      planned("commissions", Percent),
-      planned("after-sales", Wrench),
-      planned("purchases", ShoppingCart),
-      planned("reports", BarChart3),
+      { to: "/installments", label: "التقسيط والتحصيل", icon: CreditCard },
+      { to: "/finance", label: "الخزائن والمصروفات", icon: Landmark, requires: "finance" },
+      { to: "/commissions", label: "العمولات", icon: Percent },
+    ],
+  },
+  {
+    title: "التشغيل",
+    items: [
+      { to: "/after-sales", label: "ما بعد البيع والأوراق", icon: Wrench },
+      { to: "/purchases", label: "المشتريات", icon: ShoppingCart, requires: "stock_buying" },
+      { to: "/reports", label: "التقارير والتصدير", icon: BarChart3, requires: "reports" },
     ],
   },
   {
