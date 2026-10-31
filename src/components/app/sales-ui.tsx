@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Ban, CheckCircle2, Loader2 } from "lucide-react";
@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormField, NativeSelect } from "@/components/app/ui";
 import {
+  type BadgeTone,
   INVOICE_STATUSES,
   DELIVERY_STATUSES,
   PAYMENT_METHODS,
@@ -22,7 +23,7 @@ import {
 import { errorMessage, usePermissions, useStaffName } from "@/lib/session";
 import { useCustomerOptions } from "@/lib/queries";
 
-function StatusBadge({ map, status }: { map: Record<string, { label: string; tone: Parameters<typeof Badge>[0]["variant"] }>; status: string }) {
+function StatusBadge({ map, status }: { map: Record<string, { label: string; tone: BadgeTone }>; status: string }) {
   const m = map[status] ?? { label: status, tone: "muted" as const };
   return <Badge variant={m.tone}>{m.label}</Badge>;
 }
@@ -302,7 +303,7 @@ export function ReasonDialog({
   );
 }
 
-export function Row({ label, children }: { label: string; children: React.ReactNode }) {
+export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-border/60 py-2 text-sm last:border-0">
       <span className="text-muted-foreground">{label}</span>
