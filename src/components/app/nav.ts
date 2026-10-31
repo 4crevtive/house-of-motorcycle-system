@@ -16,6 +16,7 @@ import {
   BarChart3,
   ShieldCheck,
   History,
+  Settings2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -23,16 +24,8 @@ export type NavItem = { to: string; label: string; icon: LucideIcon; params?: Re
 export type NavGroup = { title: string; items: NavItem[]; requires?: "crm" | "inventory" | "audit" | "owner" };
 
 export const PLANNED_MODULES: Record<string, { label: string; phase: string; scope: string[] }> = {
-  reservations: {
-    label: "الحجوزات والعربون",
-    phase: "المرحلة 4",
-    scope: ["حجز مسودة ثم مؤكد بعد تحصيل العربون", "مدة الحجز والتمديد ونقل الوحدة", "إيصال العربون وخصمه مرة واحدة من الفاتورة"],
-  },
-  sales: {
-    label: "المبيعات والفواتير",
-    phase: "المرحلة 4",
-    scope: ["عرض سعر وفاتورة بأكثر من وحدة", "حدود الخصم وطلبات الموافقة", "Checklist التسليم والمرتجعات"],
-  },
+
+
   installments: {
     label: "التقسيط والتحصيل",
     phase: "المرحلة 5",
@@ -92,10 +85,15 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    title: "المبيعات",
+    items: [
+      { to: "/reservations", label: "الحجوزات والعربون", icon: CalendarCheck },
+      { to: "/sales", label: "الفواتير والتسليم", icon: Receipt },
+    ],
+  },
+  {
     title: "المراحل القادمة",
     items: [
-      planned("reservations", CalendarCheck),
-      planned("sales", Receipt),
       planned("installments", CreditCard),
       planned("finance", Landmark),
       planned("commissions", Percent),
@@ -109,6 +107,7 @@ export const NAV: NavGroup[] = [
     requires: "audit",
     items: [
       { to: "/admin/users", label: "المستخدمون والصلاحيات", icon: ShieldCheck },
+      { to: "/admin/settings", label: "إعدادات البيع والحجز", icon: Settings2 },
       { to: "/admin/audit", label: "سجل التدقيق", icon: History },
     ],
   },

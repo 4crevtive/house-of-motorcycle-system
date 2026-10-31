@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          key: string
+          label: string
+          updated_at: string
+          updated_by: string | null
+          value: number
+        }
+        Insert: {
+          key: string
+          label: string
+          updated_at?: string
+          updated_by?: string | null
+          value: number
+        }
+        Update: {
+          key?: string
+          label?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: number
+        }
+        Relationships: []
+      }
       audit_logs: {
         Row: {
           action: string
@@ -529,6 +553,85 @@ export type Database = {
           },
         ]
       }
+      payments: {
+        Row: {
+          amount: number
+          customer_id: string
+          id: string
+          invoice_id: string | null
+          kind: string
+          method: string
+          notes: string | null
+          receipt_number: string
+          received_at: string
+          received_by: string | null
+          reference: string | null
+          reservation_id: string | null
+          status: string
+          verified_at: string | null
+          verified_by: string | null
+          void_reason: string | null
+        }
+        Insert: {
+          amount: number
+          customer_id: string
+          id?: string
+          invoice_id?: string | null
+          kind: string
+          method?: string
+          notes?: string | null
+          receipt_number?: string
+          received_at?: string
+          received_by?: string | null
+          reference?: string | null
+          reservation_id?: string | null
+          status?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          void_reason?: string | null
+        }
+        Update: {
+          amount?: number
+          customer_id?: string
+          id?: string
+          invoice_id?: string | null
+          kind?: string
+          method?: string
+          notes?: string | null
+          receipt_number?: string
+          received_at?: string
+          received_by?: string | null
+          reference?: string | null
+          reservation_id?: string | null
+          status?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          void_reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "sales_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_models: {
         Row: {
           brand_id: string
@@ -660,6 +763,247 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reservations: {
+        Row: {
+          agreed_price: number
+          branch_id: string
+          cancel_reason: string | null
+          cancelled_at: string | null
+          confirmed_at: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          deposit_required: number
+          expires_at: string
+          id: string
+          lead_id: string | null
+          notes: string | null
+          reservation_number: string
+          status: string
+          vehicle_unit_id: string
+        }
+        Insert: {
+          agreed_price: number
+          branch_id?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          deposit_required: number
+          expires_at: string
+          id?: string
+          lead_id?: string | null
+          notes?: string | null
+          reservation_number?: string
+          status?: string
+          vehicle_unit_id: string
+        }
+        Update: {
+          agreed_price?: number
+          branch_id?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          deposit_required?: number
+          expires_at?: string
+          id?: string
+          lead_id?: string | null
+          notes?: string | null
+          reservation_number?: string
+          status?: string
+          vehicle_unit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservations_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_vehicle_unit_id_fkey"
+            columns: ["vehicle_unit_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales_invoice_lines: {
+        Row: {
+          id: string
+          invoice_id: string
+          list_price: number
+          minimum_price: number | null
+          unit_price: number
+          vehicle_unit_id: string
+        }
+        Insert: {
+          id?: string
+          invoice_id: string
+          list_price: number
+          minimum_price?: number | null
+          unit_price: number
+          vehicle_unit_id: string
+        }
+        Update: {
+          id?: string
+          invoice_id?: string
+          list_price?: number
+          minimum_price?: number | null
+          unit_price?: number
+          vehicle_unit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "sales_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_invoice_lines_vehicle_unit_id_fkey"
+            columns: ["vehicle_unit_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales_invoices: {
+        Row: {
+          approval_reason: string | null
+          approved_at: string | null
+          approved_by: string | null
+          branch_id: string
+          cancel_reason: string | null
+          cancelled_at: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          delivered_at: string | null
+          delivered_by: string | null
+          delivery_checklist: Json | null
+          delivery_status: string
+          deposit_applied: number
+          discount_amount: number
+          discount_reason: string | null
+          id: string
+          invoice_number: string
+          lead_id: string | null
+          notes: string | null
+          payment_type: string
+          reservation_id: string | null
+          status: string
+          subtotal: number
+          total: number
+        }
+        Insert: {
+          approval_reason?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          branch_id?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          delivered_at?: string | null
+          delivered_by?: string | null
+          delivery_checklist?: Json | null
+          delivery_status?: string
+          deposit_applied?: number
+          discount_amount?: number
+          discount_reason?: string | null
+          id?: string
+          invoice_number?: string
+          lead_id?: string | null
+          notes?: string | null
+          payment_type?: string
+          reservation_id?: string | null
+          status?: string
+          subtotal: number
+          total: number
+        }
+        Update: {
+          approval_reason?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          branch_id?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          delivered_at?: string | null
+          delivered_by?: string | null
+          delivery_checklist?: Json | null
+          delivery_status?: string
+          deposit_applied?: number
+          discount_amount?: number
+          discount_reason?: string | null
+          id?: string
+          invoice_number?: string
+          lead_id?: string | null
+          notes?: string | null
+          payment_type?: string
+          reservation_id?: string | null
+          status?: string
+          subtotal?: number
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_invoices_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_invoices_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_invoices_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_invoices_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
             referencedColumns: ["id"]
           },
         ]
@@ -916,6 +1260,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_invoice: { Args: { p_invoice_id: string }; Returns: undefined }
       assign_lead: {
         Args: { p_lead_id: string; p_new_owner: string; p_reason: string }
         Returns: undefined
@@ -930,9 +1275,32 @@ export type Database = {
         }
         Returns: undefined
       }
+      can_collect: { Args: { _user_id: string }; Returns: boolean }
       can_manage_inventory: { Args: { _user_id: string }; Returns: boolean }
       can_see_cost: { Args: { _user_id: string }; Returns: boolean }
       can_see_lead: { Args: { _lead_id: string }; Returns: boolean }
+      can_verify_payments: { Args: { _user_id: string }; Returns: boolean }
+      cancel_invoice: {
+        Args: { p_invoice_id: string; p_reason: string }
+        Returns: undefined
+      }
+      cancel_reservation: {
+        Args: { p_reason: string; p_reservation_id: string }
+        Returns: undefined
+      }
+      create_invoice: {
+        Args: {
+          p_customer_id: string
+          p_discount_reason: string
+          p_lead_id: string
+          p_notes: string
+          p_payment_type: string
+          p_prices: number[]
+          p_reservation_id: string
+          p_unit_ids: string[]
+        }
+        Returns: string
+      }
       create_lead: {
         Args: {
           p_budget?: number
@@ -950,7 +1318,33 @@ export type Database = {
         }
         Returns: Json
       }
+      create_reservation: {
+        Args: {
+          p_agreed_price: number
+          p_customer_id: string
+          p_deposit: number
+          p_lead_id: string
+          p_notes: string
+          p_unit_id: string
+        }
+        Returns: string
+      }
       crm_dashboard: { Args: never; Returns: Json }
+      deliver_invoice: {
+        Args: { p_checklist: Json; p_invoice_id: string }
+        Returns: undefined
+      }
+      discount_limit_pct: { Args: { _user_id: string }; Returns: number }
+      expire_due_reservations: { Args: never; Returns: number }
+      extend_reservation: {
+        Args: { p_days: number; p_reservation_id: string }
+        Returns: undefined
+      }
+      finalize_invoice_approval: {
+        Args: { _invoice_id: string }
+        Returns: undefined
+      }
+      get_setting: { Args: { _key: string }; Returns: number }
       global_search: { Args: { q: string }; Returns: Json }
       has_any_role: {
         Args: {
@@ -966,6 +1360,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      invoice_balance: { Args: { _invoice_id: string }; Returns: number }
       is_crm_user: { Args: { _user_id: string }; Returns: boolean }
       is_manager: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
@@ -989,8 +1384,32 @@ export type Database = {
         }
         Returns: string
       }
+      record_payment: {
+        Args: {
+          p_amount: number
+          p_invoice_id: string
+          p_method: string
+          p_notes: string
+          p_reference: string
+          p_reservation_id: string
+        }
+        Returns: string
+      }
+      refresh_reservation_confirmation: {
+        Args: { _reservation_id: string }
+        Returns: undefined
+      }
+      reservation_verified_deposit: {
+        Args: { _reservation_id: string }
+        Returns: number
+      }
       transfer_unit: {
         Args: { p_notes: string; p_to_location: string; p_unit_id: string }
+        Returns: undefined
+      }
+      verify_payment: { Args: { p_payment_id: string }; Returns: undefined }
+      void_payment: {
+        Args: { p_payment_id: string; p_reason: string }
         Returns: undefined
       }
     }

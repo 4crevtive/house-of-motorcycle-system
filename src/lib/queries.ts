@@ -57,3 +57,63 @@ export function useSuppliers() {
     },
   });
 }
+
+export function useSettings() {
+  return useQuery({
+    queryKey: ["settings"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("app_settings").select("key, value, label, updated_at, updated_by").order("key");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useCustomerOptions() {
+  return useQuery({
+    queryKey: ["customer-options"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("customers")
+        .select("id, full_name, customer_code, customer_contacts(contact_value, normalized_value, is_primary)")
+        .is("archived_at", null)
+        .order("created_at", { ascending: false })
+        .limit(2000);
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useOpenLeadsForCustomer(customerId: string | null | undefined) {
+  return useQuery({
+    queryKey: ["customer-open-leads", customerId],
+    enabled: !!customerId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("leads")
+        .select("id, lead_number, stage, interested_variant_id")
+        .eq("customer_id", customerId as string)
+        .not("stage", "in", "(won,lost)")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useAvailableUnits(enabled = true) {
+  return useQuery({
+    queryKey: ["units", "available"],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("vehicle_units")
+        .select("id, chassis_number, engine_number, variant_id, product_variants(variant_code, color, sale_price, minimum_sale_price, product_models(name, brands(name)))")
+        .eq("lifecycle_status", "available")
+        .order("received_at");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
