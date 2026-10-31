@@ -8,3 +8,15 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Architecture rules (AL-AMIRIYA MOTO ERP/CRM)
+
+- Business rules live in the database: multi-step actions are SQL functions (`create_lead`, `assign_lead`, `receive_vehicle`, `pass_unit_inspection`, `transfer_unit`) called via `supabase.rpc` — keeps each business action atomic in one transaction.
+- Permissions are enforced by RLS using role helpers (`has_role`, `is_manager`, `is_crm_user`, `can_manage_inventory`, `can_see_cost`); UI hiding in `src/lib/session.ts` only mirrors them — never rely on the UI alone.
+- Roles live only in `public.user_roles` (enum `app_role`); the first account to sign up becomes owner via the `handle_new_user` trigger.
+- Purchase cost is stored in a separate table (`vehicle_unit_costs`) readable only by cost roles, so moderators/sales cannot read it through the API.
+- Ledger-style tables (`inventory_movements`, `lead_activities`, `lead_stage_history`, `lead_assignments`, `audit_logs`) are append-only: no update/delete grants.
+- Sensitive tables get the generic `audit_row()` trigger; new sensitive tables must add it too.
+- Pure business vocabulary/rules for the UI (labels, phone normalization, follow-up state, permission checks) live in `src/lib/domain.ts` with tests in `src/lib/domain.test.ts`; `normalizePhone` must match SQL `public.normalize_phone`.
+- Signed-in pages live under `src/routes/_authenticated/` and render inside `AppShell`; unbuilt modules use `/modules/$module` driven by `PLANNED_MODULES` in `src/components/app/nav.ts`.
+- UI is Arabic RTL (`<html dir="rtl" lang="ar">`), dark brand theme tokens in `src/styles.css`.
