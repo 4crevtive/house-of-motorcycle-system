@@ -55,3 +55,56 @@ describe("conversion rate", () => {
     expect(conversionRate(0, 0)).toBe(0);
   });
 });
+
+import { discountLimitPct, invoiceApproval, invoiceBalance, invoiceTotals, settingsFromRows, verifiedDeposit, canVerifyPayments, canCollect } from "./domain";
+
+const settings = settingsFromRows([
+  { key: "deposit_min_amount", value: 2000 },
+  { key: "reservation_days", value: 3 },
+  { key: "discount_limit_sales_manager_pct", value: 5 },
+  { key: "discount_limit_sales_pct", value: 2 },
+  { key: "discount_limit_moderator_pct", value: 1 },
+]);
+const line = (unitPrice: number, listPrice = 100000, minimumPrice: number | null = 90000) => ({ listPrice, minimumPrice, unitPrice });
+
+describe("discount limits and approval", () => {
+  it("sales staff limit comes from settings (2%)", () => {
+    expect(discountLimitPct(["sales"], settings)).toBe(2);
+  });
+  it("owner has no discount limit", () => {
+    expect(discountLimitPct(["owner"], settings)).toBe(100);
+  });
+  it("sales staff discount within 2% is auto-approved", () => {
+    expect(invoiceApproval(["sales"], settings, [line(98000)]).needsApproval).toBe(false);
+  });
+  it("sales staff discount above 2% needs approval", () => {
+    expect(invoiceApproval(["sales"], settings, [line(97000)]).needsApproval).toBe(true);
+  });
+  it("price under the model minimum needs approval even for a sales manager", () => {
+    expect(invoiceApproval(["sales_manager"], { ...settings, discount_limit_sales_manager_pct: 50 }, [line(85000)]).needsApproval).toBe(true);
+  });
+  it("general manager never needs approval", () => {
+    expect(invoiceApproval(["general_manager"], settings, [line(50000)]).needsApproval).toBe(false);
+  });
+});
+
+describe("invoice money", () => {
+  it("totals discount across multiple units", () => {
+    expect(invoiceTotals([line(98000), line(99000)])).toMatchObject({ subtotal: 200000, total: 197000, discount: 3000 });
+  });
+  it("balance subtracts the deposit once and ignores void receipts", () => {
+    expect(invoiceBalance(100000, 5000, [{ amount: 20000, status: "verified" }, { amount: 10000, status: "void" }])).toBe(75000);
+  });
+  it("only verified deposits count toward confirming a reservation", () => {
+    expect(verifiedDeposit([{ amount: 2000, status: "verified" }, { amount: 1000, status: "pending_verification" }])).toBe(2000);
+  });
+});
+
+describe("payment permissions", () => {
+  it("collections staff can take payments but not verify them", () => {
+    expect([canCollect(["collections"]), canVerifyPayments(["collections"])]).toEqual([true, false]);
+  });
+  it("accountants verify payments", () => {
+    expect(canVerifyPayments(["accountant"])).toBe(true);
+  });
+});
