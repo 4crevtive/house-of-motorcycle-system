@@ -13,9 +13,9 @@ import { FormField, NativeSelect } from "./ui";
 export function useStageMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { id: string; stage: string; lost_reason_id?: string | null; sale_value?: number | null }) => {
+    mutationFn: async (v: { id: string; stage: string; lost_reason_id?: string | null | undefined; sale_value?: number | null | undefined }) => {
       const patch: { stage: string; lost_reason_id?: string | null; sale_value?: number | null } = { stage: v.stage };
-      if (v.stage === "lost") patch.lost_reason_id = v.lost_reason_id;
+      if (v.stage === "lost") patch.lost_reason_id = v.lost_reason_id ?? null;
       if (v.stage === "won") patch.sale_value = v.sale_value ?? null;
       const { error } = await supabase.from("leads").update(patch).eq("id", v.id);
       if (error) throw error;

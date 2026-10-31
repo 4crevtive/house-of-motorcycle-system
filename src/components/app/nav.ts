@@ -68,7 +68,7 @@ export const PLANNED_MODULES: Record<string, { label: string; phase: string; sco
 const planned = (key: string, icon: LucideIcon): NavItem => ({
   to: "/modules/$module",
   params: { module: key },
-  label: PLANNED_MODULES[key].label,
+  label: PLANNED_MODULES[key]?.label ?? key,
   icon,
 });
 

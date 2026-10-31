@@ -67,7 +67,7 @@ function Customer360() {
       const norm = normalizePhone(newPhone);
       if (!norm || norm.length < 8) throw new Error("رقم غير صحيح");
       const { data: dup } = await supabase.from("customer_contacts").select("customer_id").eq("normalized_value", norm).limit(1);
-      if (dup && dup.length > 0 && dup[0].customer_id !== id) throw new Error("هذا الرقم مسجل لعميل آخر — راجع الدمج مع المدير");
+      if (dup?.[0] && dup[0].customer_id !== id) throw new Error("هذا الرقم مسجل لعميل آخر — راجع الدمج مع المدير");
       const { error } = await supabase.from("customer_contacts").insert({ customer_id: id, contact_value: newPhone.trim(), contact_type: "mobile" });
       if (error) throw error;
     },

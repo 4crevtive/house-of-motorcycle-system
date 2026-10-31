@@ -63,7 +63,7 @@ function InventoryPage() {
       if (category && u.product_variants?.product_models?.category !== category) return false;
       if (q) {
         const label = variantLabel(u.product_variants);
-        if (!(u.chassis_normalized.includes(nq) && nq) && !(u.engine_number ?? "").toUpperCase().includes(q.toUpperCase()) && !label.includes(q)) return false;
+        if (!(nq && (u.chassis_normalized ?? "").includes(nq)) && !(u.engine_number ?? "").toUpperCase().includes(q.toUpperCase()) && !label.includes(q)) return false;
       }
       return true;
     });

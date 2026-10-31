@@ -15,6 +15,7 @@ export const Route = createFileRoute("/_authenticated/modules/$module")({
 function PlannedModule() {
   const { module } = Route.useParams();
   const m = PLANNED_MODULES[module];
+  if (!m) return null;
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title={m.label} description={<Badge variant="lime">{m.phase} من خطة التنفيذ</Badge>} />

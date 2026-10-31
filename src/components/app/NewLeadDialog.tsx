@@ -48,21 +48,22 @@ export function NewLeadDialog({ open, onOpenChange }: { open: boolean; onOpenCha
 
   const mutation = useMutation({
     mutationFn: async (fd: FormData) => {
-      const followUp = String(fd.get("follow_up_at") || "");
-      const budget = String(fd.get("budget") || "");
+      const opt = (k: string) => String(fd.get(k) || "").trim();
+      const followUp = opt("follow_up_at");
+      const budget = opt("budget");
       const { data, error } = await supabase.rpc("create_lead", {
-        p_full_name: String(fd.get("full_name")),
+        p_full_name: opt("full_name"),
         p_phone: phone,
-        p_source: String(fd.get("source")),
-        p_customer_type: String(fd.get("customer_type")),
-        p_owner_user_id: String(fd.get("owner") || perms.me!.id),
-        p_city: String(fd.get("city") || "") || undefined,
-        p_notes: String(fd.get("notes") || "") || undefined,
-        p_follow_up_at: followUp ? new Date(followUp).toISOString() : undefined,
-        p_interested_variant_id: String(fd.get("variant") || "") || undefined,
-        p_budget: budget ? Number(budget) : undefined,
-        p_payment_preference: String(fd.get("payment") || "") || undefined,
+        p_source: opt("source"),
+        p_customer_type: opt("customer_type"),
+        p_owner_user_id: opt("owner") || perms.me!.id,
         p_idempotency_key: idemKey,
+        ...(opt("city") ? { p_city: opt("city") } : {}),
+        ...(opt("notes") ? { p_notes: opt("notes") } : {}),
+        ...(followUp ? { p_follow_up_at: new Date(followUp).toISOString() } : {}),
+        ...(opt("variant") ? { p_interested_variant_id: opt("variant") } : {}),
+        ...(budget ? { p_budget: Number(budget) } : {}),
+        ...(opt("payment") ? { p_payment_preference: opt("payment") } : {}),
       });
       if (error) throw error;
       return data as { lead_id: string; existing_customer: boolean };
