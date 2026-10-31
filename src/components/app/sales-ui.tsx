@@ -179,7 +179,7 @@ export function PaymentDialog({
   open: boolean;
   onOpenChange: (o: boolean) => void;
   target: { reservationId?: string; invoiceId?: string; title: string };
-  suggested?: number;
+  suggested?: number | undefined;
   invalidate: () => void;
 }) {
   const perms = usePermissions();
