@@ -29,6 +29,7 @@ import {
   formatDateTime,
   formatMoney,
   formatNumber,
+  discountLimitPct,
   invoiceApproval,
   invoiceBalance,
   invoiceTotals,
@@ -341,9 +342,8 @@ function NewInvoiceDialog({
       <DialogContent dir="rtl" className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>فاتورة بيع جديدة</DialogTitle>
-          <DialogDescription>حد الخصم المسموح لك بدون موافقة: {perms.isTopManager ? "بدون حد" : `${Math.max(0, ...[0])}`.replace("0", "")}
-            {!perms.isTopManager && `${formatNumber(Math.max(0, ...perms.roles.map(() => 0)))}`.replace("٠", "")}
-            {!perms.isTopManager && <DiscountLimitText />}
+          <DialogDescription>
+            حد الخصم المسموح لك بدون موافقة: {perms.isTopManager ? "بدون حد." : <DiscountLimitText />}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -493,12 +493,7 @@ function NewInvoiceDialog({
 function DiscountLimitText() {
   const perms = usePermissions();
   const settings = settingsFromRows(useSettings().data);
-  const limit = Math.max(
-    0,
-    perms.roles.includes("sales_manager") ? settings.discount_limit_sales_manager_pct : 0,
-    perms.roles.includes("sales") ? settings.discount_limit_sales_pct : 0,
-    perms.roles.includes("moderator") ? settings.discount_limit_moderator_pct : 0,
-  );
+  const limit = discountLimitPct(perms.roles, settings);
   return <span>{limit}% من سعر القائمة، ولا يقل السعر عن الحد الأدنى للموديل.</span>;
 }
 

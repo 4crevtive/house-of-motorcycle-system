@@ -18,6 +18,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedFollowUpsRouteImport } from './routes/_authenticated/follow-ups'
 import { Route as AuthenticatedInventoryRouteImport } from './routes/_authenticated/inventory'
 import { Route as AuthenticatedReservationsRouteImport } from './routes/_authenticated/reservations'
+import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
 import { Route as AuthenticatedSearchRouteImport } from './routes/_authenticated/search'
 import { Route as AuthenticatedSuppliersRouteImport } from './routes/_authenticated/suppliers'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
@@ -73,6 +74,11 @@ const AuthenticatedReservationsRoute =
     path: '/reservations',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSalesRoute = AuthenticatedSalesRouteImport.update({
+  id: '/sales',
+  path: '/sales',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSearchRoute = AuthenticatedSearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/follow-ups': typeof AuthenticatedFollowUpsRoute
   '/inventory': typeof AuthenticatedInventoryRoute
   '/reservations': typeof AuthenticatedReservationsRoute
+  '/sales': typeof AuthenticatedSalesRoute
   '/search': typeof AuthenticatedSearchRoute
   '/suppliers': typeof AuthenticatedSuppliersRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/follow-ups': typeof AuthenticatedFollowUpsRoute
   '/inventory': typeof AuthenticatedInventoryRoute
   '/reservations': typeof AuthenticatedReservationsRoute
+  '/sales': typeof AuthenticatedSalesRoute
   '/search': typeof AuthenticatedSearchRoute
   '/suppliers': typeof AuthenticatedSuppliersRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/_authenticated/follow-ups': typeof AuthenticatedFollowUpsRoute
   '/_authenticated/inventory': typeof AuthenticatedInventoryRoute
   '/_authenticated/reservations': typeof AuthenticatedReservationsRoute
+  '/_authenticated/sales': typeof AuthenticatedSalesRoute
   '/_authenticated/search': typeof AuthenticatedSearchRoute
   '/_authenticated/suppliers': typeof AuthenticatedSuppliersRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
@@ -192,6 +201,7 @@ export interface FileRouteTypes {
     | '/follow-ups'
     | '/inventory'
     | '/reservations'
+    | '/sales'
     | '/search'
     | '/suppliers'
     | '/admin/audit'
@@ -211,6 +221,7 @@ export interface FileRouteTypes {
     | '/follow-ups'
     | '/inventory'
     | '/reservations'
+    | '/sales'
     | '/search'
     | '/suppliers'
     | '/admin/audit'
@@ -231,6 +242,7 @@ export interface FileRouteTypes {
     | '/_authenticated/follow-ups'
     | '/_authenticated/inventory'
     | '/_authenticated/reservations'
+    | '/_authenticated/sales'
     | '/_authenticated/search'
     | '/_authenticated/suppliers'
     | '/_authenticated/admin/audit'
@@ -314,6 +326,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReservationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/sales': {
+      id: '/_authenticated/sales'
+      path: '/sales'
+      fullPath: '/sales'
+      preLoaderRoute: typeof AuthenticatedSalesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/search': {
       id: '/_authenticated/search'
       path: '/search'
@@ -386,6 +405,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFollowUpsRoute: typeof AuthenticatedFollowUpsRoute
   AuthenticatedInventoryRoute: typeof AuthenticatedInventoryRoute
   AuthenticatedReservationsRoute: typeof AuthenticatedReservationsRoute
+  AuthenticatedSalesRoute: typeof AuthenticatedSalesRoute
   AuthenticatedSearchRoute: typeof AuthenticatedSearchRoute
   AuthenticatedSuppliersRoute: typeof AuthenticatedSuppliersRoute
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
@@ -403,6 +423,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFollowUpsRoute: AuthenticatedFollowUpsRoute,
   AuthenticatedInventoryRoute: AuthenticatedInventoryRoute,
   AuthenticatedReservationsRoute: AuthenticatedReservationsRoute,
+  AuthenticatedSalesRoute: AuthenticatedSalesRoute,
   AuthenticatedSearchRoute: AuthenticatedSearchRoute,
   AuthenticatedSuppliersRoute: AuthenticatedSuppliersRoute,
   AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
