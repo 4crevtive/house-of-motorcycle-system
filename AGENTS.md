@@ -18,7 +18,9 @@
 - Ledger-style tables (`inventory_movements`, `lead_activities`, `lead_stage_history`, `lead_assignments`, `audit_logs`) are append-only: no update/delete grants.
 - Sensitive tables get the generic `audit_row()` trigger; new sensitive tables must add it too.
 - Pure business vocabulary/rules for the UI (labels, phone normalization, follow-up state, permission checks) live in `src/lib/domain.ts` with tests in `src/lib/domain.test.ts`; `normalizePhone` must match SQL `public.normalize_phone`.
-- Signed-in pages live under `src/routes/_authenticated/` and render inside `AppShell`; unbuilt modules use `/modules/$module` driven by `PLANNED_MODULES` in `src/components/app/nav.ts`.
+- Signed-in pages live under `src/routes/_authenticated/` and render inside `AppShell`; menu items and their role gates are defined in `src/components/app/nav.ts`. `/modules/$module` only redirects old links.
 - UI is Arabic RTL (`<html dir="rtl" lang="ar">`), dark brand theme tokens in `src/styles.css`.
 - Sales tables (`reservations`, `sales_invoices`, `sales_invoice_lines`, `payments`) are read-only via the API; every write goes through SECURITY DEFINER commands with explicit role checks — keeps unit status, lead stage and money consistent in one transaction.
 - Management-adjustable business limits live in `public.app_settings` (read via `get_setting`), never hardcoded in SQL or UI; `invoiceApproval`/`discountLimitPct` in `domain.ts` must match SQL `create_invoice`/`discount_limit_pct`.
+- Installment paid/overdue state is derived, not stored: payments on the invoice since `base_paid` are allocated oldest-first to the current schedule version (`allocateSchedule` in `domain.ts`); rescheduling adds a new version and keeps old rows.
+- Cashbox balance is derived from verified payments whose method maps to the cashbox plus append-only `cash_movements`; never store a running balance.
