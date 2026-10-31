@@ -117,3 +117,18 @@ export function useAvailableUnits(enabled = true) {
     },
   });
 }
+
+export type Box = { id: string; name: string; box_type: string; methods: string[]; collected: number; moved_in: number; moved_out: number; balance: number };
+
+/** Cashbox balances (returns [] for non-finance users). */
+export function useCashboxes(enabled = true) {
+  return useQuery({
+    queryKey: ["cashboxes"],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("cashbox_summary");
+      if (error) throw error;
+      return (data as unknown as Box[]) ?? [];
+    },
+  });
+}
