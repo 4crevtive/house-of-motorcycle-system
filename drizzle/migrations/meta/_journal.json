@@ -22,6 +22,20 @@
       "when": 1793464837202,
       "tag": "0002_phase4_reservations_sales",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793465685659,
+      "tag": "0003_phase5_7_installments_finance_commissions_aftersales_purchases",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793466158237,
+      "tag": "0004_lock_cashbox_balance",
+      "breakpoints": true
     }
   ]
 }

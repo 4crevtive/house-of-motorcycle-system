@@ -13,11 +13,19 @@ import mark from "@/assets/am-mark.png.asset.json";
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const perms = usePermissions();
+  const itemAllowed = (r: (typeof NAV)[number]["items"][number]["requires"]) => {
+    if (r === "finance") return perms.canFinance;
+    if (r === "stock_buying") return perms.canManageInventory || perms.canSeeCost;
+    if (r === "reports") return perms.isManager || perms.canFinance || perms.roles.includes("viewer");
+    return true;
+  };
   const groups = NAV.filter((g) => {
     if (g.requires === "crm") return perms.isCrmUser || perms.roles.includes("viewer");
     if (g.requires === "audit") return perms.canSeeAudit;
     return true;
-  });
+  })
+    .map((g) => ({ ...g, items: g.items.filter((i) => itemAllowed(i.requires)) }))
+    .filter((g) => g.items.length > 0);
   return (
     <div className="flex h-full flex-col">
       <Link to="/dashboard" className="flex items-center gap-3 px-5 py-5" onClick={onNavigate}>

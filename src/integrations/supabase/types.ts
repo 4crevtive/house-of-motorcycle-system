@@ -128,6 +128,253 @@ export type Database = {
         }
         Relationships: []
       }
+      cash_counts: {
+        Row: {
+          cashbox_id: string
+          counted: number
+          counted_at: string
+          counted_by: string | null
+          difference: number | null
+          expected: number
+          id: string
+          notes: string | null
+        }
+        Insert: {
+          cashbox_id: string
+          counted: number
+          counted_at?: string
+          counted_by?: string | null
+          difference?: number | null
+          expected: number
+          id?: string
+          notes?: string | null
+        }
+        Update: {
+          cashbox_id?: string
+          counted?: number
+          counted_at?: string
+          counted_by?: string | null
+          difference?: number | null
+          expected?: number
+          id?: string
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_counts_cashbox_id_fkey"
+            columns: ["cashbox_id"]
+            isOneToOne: false
+            referencedRelation: "cashboxes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cash_movements: {
+        Row: {
+          amount: number
+          cashbox_id: string
+          category: string | null
+          created_by: string | null
+          direction: string
+          id: string
+          kind: string
+          notes: string | null
+          occurred_at: string
+          transfer_group: string | null
+        }
+        Insert: {
+          amount: number
+          cashbox_id: string
+          category?: string | null
+          created_by?: string | null
+          direction: string
+          id?: string
+          kind: string
+          notes?: string | null
+          occurred_at?: string
+          transfer_group?: string | null
+        }
+        Update: {
+          amount?: number
+          cashbox_id?: string
+          category?: string | null
+          created_by?: string | null
+          direction?: string
+          id?: string
+          kind?: string
+          notes?: string | null
+          occurred_at?: string
+          transfer_group?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_movements_cashbox_id_fkey"
+            columns: ["cashbox_id"]
+            isOneToOne: false
+            referencedRelation: "cashboxes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cashboxes: {
+        Row: {
+          box_type: string
+          created_at: string
+          id: string
+          is_active: boolean
+          methods: string[]
+          name: string
+        }
+        Insert: {
+          box_type: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          methods?: string[]
+          name: string
+        }
+        Update: {
+          box_type?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          methods?: string[]
+          name?: string
+        }
+        Relationships: []
+      }
+      commission_entries: {
+        Row: {
+          amount: number
+          base_amount: number
+          created_at: string
+          entry_type: string
+          id: string
+          invoice_id: string
+          payout_id: string | null
+          rule_id: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          base_amount: number
+          created_at?: string
+          entry_type: string
+          id?: string
+          invoice_id: string
+          payout_id?: string | null
+          rule_id?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          base_amount?: number
+          created_at?: string
+          entry_type?: string
+          id?: string
+          invoice_id?: string
+          payout_id?: string | null
+          rule_id?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_entries_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "sales_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "commission_payouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commission_entries_rule_id_fkey"
+            columns: ["rule_id"]
+            isOneToOne: false
+            referencedRelation: "commission_rules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commission_payouts: {
+        Row: {
+          amount: number
+          cashbox_id: string | null
+          id: string
+          notes: string | null
+          paid_at: string
+          paid_by: string | null
+          payout_number: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          cashbox_id?: string | null
+          id?: string
+          notes?: string | null
+          paid_at?: string
+          paid_by?: string | null
+          payout_number?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          cashbox_id?: string | null
+          id?: string
+          notes?: string | null
+          paid_at?: string
+          paid_by?: string | null
+          payout_number?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_payouts_cashbox_id_fkey"
+            columns: ["cashbox_id"]
+            isOneToOne: false
+            referencedRelation: "cashboxes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      commission_rules: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          fixed_per_unit: number
+          id: string
+          pct: number
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          fixed_per_unit?: number
+          id?: string
+          pct?: number
+          role: Database["public"]["Enums"]["app_role"]
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          fixed_per_unit?: number
+          id?: string
+          pct?: number
+          role?: Database["public"]["Enums"]["app_role"]
+        }
+        Relationships: []
+      }
       customer_contacts: {
         Row: {
           contact_type: string
@@ -162,6 +409,51 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_feedback: {
+        Row: {
+          comment: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          id: string
+          invoice_id: string
+          rating: number
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          id?: string
+          invoice_id: string
+          rating: number
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          id?: string
+          invoice_id?: string
+          rating?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_feedback_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_feedback_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: true
+            referencedRelation: "sales_invoices"
             referencedColumns: ["id"]
           },
         ]
@@ -270,6 +562,107 @@ export type Database = {
             columns: ["lead_id"]
             isOneToOne: false
             referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      installment_contracts: {
+        Row: {
+          base_paid: number
+          contract_number: string
+          created_at: string
+          created_by: string | null
+          current_version: number
+          customer_id: string
+          financed_amount: number
+          guarantor_name: string | null
+          guarantor_phone: string | null
+          id: string
+          invoice_id: string
+          notes: string | null
+        }
+        Insert: {
+          base_paid?: number
+          contract_number?: string
+          created_at?: string
+          created_by?: string | null
+          current_version?: number
+          customer_id: string
+          financed_amount: number
+          guarantor_name?: string | null
+          guarantor_phone?: string | null
+          id?: string
+          invoice_id: string
+          notes?: string | null
+        }
+        Update: {
+          base_paid?: number
+          contract_number?: string
+          created_at?: string
+          created_by?: string | null
+          current_version?: number
+          customer_id?: string
+          financed_amount?: number
+          guarantor_name?: string | null
+          guarantor_phone?: string | null
+          id?: string
+          invoice_id?: string
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "installment_contracts_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "installment_contracts_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: true
+            referencedRelation: "sales_invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      installment_schedule: {
+        Row: {
+          amount: number
+          contract_id: string
+          created_at: string
+          due_date: string
+          id: string
+          reason: string | null
+          seq: number
+          version: number
+        }
+        Insert: {
+          amount: number
+          contract_id: string
+          created_at?: string
+          due_date: string
+          id?: string
+          reason?: string | null
+          seq: number
+          version: number
+        }
+        Update: {
+          amount?: number
+          contract_id?: string
+          created_at?: string
+          due_date?: string
+          id?: string
+          reason?: string | null
+          seq?: number
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "installment_schedule_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "installment_contracts"
             referencedColumns: ["id"]
           },
         ]
@@ -767,6 +1160,98 @@ export type Database = {
           },
         ]
       }
+      purchase_order_lines: {
+        Row: {
+          id: string
+          po_id: string
+          quantity: number
+          received_qty: number
+          unit_cost: number
+          variant_id: string
+        }
+        Insert: {
+          id?: string
+          po_id: string
+          quantity: number
+          received_qty?: number
+          unit_cost: number
+          variant_id: string
+        }
+        Update: {
+          id?: string
+          po_id?: string
+          quantity?: number
+          received_qty?: number
+          unit_cost?: number
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_order_lines_po_id_fkey"
+            columns: ["po_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_order_lines_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      purchase_orders: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          cancel_reason: string | null
+          created_at: string
+          created_by: string | null
+          expected_at: string | null
+          id: string
+          notes: string | null
+          po_number: string
+          status: string
+          supplier_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          cancel_reason?: string | null
+          created_at?: string
+          created_by?: string | null
+          expected_at?: string | null
+          id?: string
+          notes?: string | null
+          po_number?: string
+          status?: string
+          supplier_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          cancel_reason?: string | null
+          created_at?: string
+          created_by?: string | null
+          expected_at?: string | null
+          id?: string
+          notes?: string | null
+          po_number?: string
+          status?: string
+          supplier_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_orders_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reservations: {
         Row: {
           agreed_price: number
@@ -1008,6 +1493,82 @@ export type Database = {
           },
         ]
       }
+      service_cases: {
+        Row: {
+          assigned_to: string | null
+          case_number: string
+          case_type: string
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          description: string
+          id: string
+          invoice_id: string | null
+          priority: string
+          resolution: string | null
+          resolved_at: string | null
+          status: string
+          updated_at: string
+          vehicle_unit_id: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          case_number?: string
+          case_type: string
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          description: string
+          id?: string
+          invoice_id?: string | null
+          priority?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          status?: string
+          updated_at?: string
+          vehicle_unit_id?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          case_number?: string
+          case_type?: string
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          description?: string
+          id?: string
+          invoice_id?: string | null
+          priority?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          status?: string
+          updated_at?: string
+          vehicle_unit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_cases_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_cases_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "sales_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_cases_vehicle_unit_id_fkey"
+            columns: ["vehicle_unit_id"]
+            isOneToOne: false
+            referencedRelation: "vehicle_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_locations: {
         Row: {
           branch_id: string
@@ -1072,6 +1633,48 @@ export type Database = {
           tax_reference?: string | null
         }
         Relationships: []
+      }
+      unit_paperwork: {
+        Row: {
+          invoice_id: string
+          notes: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+          vehicle_unit_id: string
+        }
+        Insert: {
+          invoice_id: string
+          notes?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          vehicle_unit_id: string
+        }
+        Update: {
+          invoice_id?: string
+          notes?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          vehicle_unit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_paperwork_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "sales_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unit_paperwork_vehicle_unit_id_fkey"
+            columns: ["vehicle_unit_id"]
+            isOneToOne: true
+            referencedRelation: "vehicle_units"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -1186,6 +1789,7 @@ export type Database = {
           lifecycle_status: string
           location_id: string | null
           notes: string | null
+          purchase_order_line_id: string | null
           received_at: string
           supplier_id: string | null
           variant_id: string
@@ -1203,6 +1807,7 @@ export type Database = {
           lifecycle_status?: string
           location_id?: string | null
           notes?: string | null
+          purchase_order_line_id?: string | null
           received_at?: string
           supplier_id?: string | null
           variant_id: string
@@ -1220,6 +1825,7 @@ export type Database = {
           lifecycle_status?: string
           location_id?: string | null
           notes?: string | null
+          purchase_order_line_id?: string | null
           received_at?: string
           supplier_id?: string | null
           variant_id?: string
@@ -1237,6 +1843,13 @@ export type Database = {
             columns: ["location_id"]
             isOneToOne: false
             referencedRelation: "stock_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vehicle_units_purchase_order_line_id_fkey"
+            columns: ["purchase_order_line_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_order_lines"
             referencedColumns: ["id"]
           },
           {
@@ -1260,7 +1873,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accrue_commission: { Args: { _invoice_id: string }; Returns: undefined }
+      add_cash_movement: {
+        Args: {
+          p_amount: number
+          p_cashbox_id: string
+          p_category: string
+          p_direction: string
+          p_kind: string
+          p_notes: string
+        }
+        Returns: string
+      }
       approve_invoice: { Args: { p_invoice_id: string }; Returns: undefined }
+      approve_purchase_order: { Args: { p_po_id: string }; Returns: undefined }
       assign_lead: {
         Args: { p_lead_id: string; p_new_owner: string; p_reason: string }
         Returns: undefined
@@ -1275,7 +1901,20 @@ export type Database = {
         }
         Returns: undefined
       }
+      build_installment_schedule: {
+        Args: {
+          _amount: number
+          _contract_id: string
+          _count: number
+          _first: string
+          _interval: number
+          _reason: string
+          _version: number
+        }
+        Returns: undefined
+      }
       can_collect: { Args: { _user_id: string }; Returns: boolean }
+      can_finance: { Args: { _user_id: string }; Returns: boolean }
       can_manage_inventory: { Args: { _user_id: string }; Returns: boolean }
       can_see_cost: { Args: { _user_id: string }; Returns: boolean }
       can_see_lead: { Args: { _lead_id: string }; Returns: boolean }
@@ -1284,9 +1923,31 @@ export type Database = {
         Args: { p_invoice_id: string; p_reason: string }
         Returns: undefined
       }
+      cancel_purchase_order: {
+        Args: { p_po_id: string; p_reason: string }
+        Returns: undefined
+      }
       cancel_reservation: {
         Args: { p_reason: string; p_reservation_id: string }
         Returns: undefined
+      }
+      cashbox_balance: { Args: { _cashbox_id: string }; Returns: number }
+      cashbox_summary: { Args: never; Returns: Json }
+      close_cash_count: {
+        Args: { p_cashbox_id: string; p_counted: number; p_notes: string }
+        Returns: undefined
+      }
+      create_installment_contract: {
+        Args: {
+          p_count: number
+          p_first_due: string
+          p_guarantor_name: string
+          p_guarantor_phone: string
+          p_interval_months: number
+          p_invoice_id: string
+          p_notes: string
+        }
+        Returns: string
       }
       create_invoice: {
         Args: {
@@ -1317,6 +1978,17 @@ export type Database = {
           p_source: string
         }
         Returns: Json
+      }
+      create_purchase_order: {
+        Args: {
+          p_costs: number[]
+          p_expected_at: string
+          p_notes: string
+          p_quantities: number[]
+          p_supplier_id: string
+          p_variant_ids: string[]
+        }
+        Returns: string
       }
       create_reservation: {
         Args: {
@@ -1361,6 +2033,7 @@ export type Database = {
         Returns: boolean
       }
       invoice_balance: { Args: { _invoice_id: string }; Returns: number }
+      invoice_paid_total: { Args: { _invoice_id: string }; Returns: number }
       is_crm_user: { Args: { _user_id: string }; Returns: boolean }
       is_manager: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
@@ -1369,6 +2042,19 @@ export type Database = {
       pass_unit_inspection: {
         Args: { p_location_id: string; p_unit_id: string }
         Returns: undefined
+      }
+      pay_commissions: {
+        Args: { p_cashbox_id: string; p_notes: string; p_user_id: string }
+        Returns: string
+      }
+      receive_po_unit: {
+        Args: {
+          p_chassis: string
+          p_engine: string
+          p_line_id: string
+          p_location_id: string
+        }
+        Returns: string
       }
       receive_vehicle: {
         Args: {
@@ -1399,9 +2085,28 @@ export type Database = {
         Args: { _reservation_id: string }
         Returns: undefined
       }
+      reschedule_contract: {
+        Args: {
+          p_contract_id: string
+          p_count: number
+          p_first_due: string
+          p_interval_months: number
+          p_reason: string
+        }
+        Returns: undefined
+      }
       reservation_verified_deposit: {
         Args: { _reservation_id: string }
         Returns: number
+      }
+      transfer_cash: {
+        Args: {
+          p_amount: number
+          p_from: string
+          p_notes: string
+          p_to: string
+        }
+        Returns: undefined
       }
       transfer_unit: {
         Args: { p_notes: string; p_to_location: string; p_unit_id: string }

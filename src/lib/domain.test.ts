@@ -108,3 +108,30 @@ describe("payment permissions", () => {
     expect(canVerifyPayments(["accountant"])).toBe(true);
   });
 });
+
+import { agingBucket, allocateSchedule, commissionAmount } from "./domain";
+
+describe("installment schedule allocation", () => {
+  const rows = [
+    { id: "a", seq: 1, due_date: "2026-09-01", amount: 1000 },
+    { id: "b", seq: 2, due_date: "2026-10-01", amount: 1000 },
+    { id: "c", seq: 3, due_date: "2026-12-01", amount: 1000 },
+  ];
+  it("payments go to the oldest installment first", () => {
+    const r = allocateSchedule(rows, 1500, "2026-10-31");
+    expect(r.map((x) => x.remaining)).toEqual([0, 500, 1000]);
+  });
+  it("an unpaid installment past its due date is overdue with days late", () => {
+    const r = allocateSchedule(rows, 1000, "2026-10-31");
+    expect([r[1]?.state, r[1]?.daysLate]).toEqual(["overdue", 30]);
+  });
+  it("aging buckets follow 1-30 / 31-60 / 61-90 / 90+", () => {
+    expect([agingBucket(30), agingBucket(31), agingBucket(91)]).toEqual(["1-30", "31-60", "90+"]);
+  });
+});
+
+describe("commission", () => {
+  it("is percent of invoice total plus fixed per unit", () => {
+    expect(commissionAmount(50000, 2, { pct: 1, fixed_per_unit: 100 })).toBe(700);
+  });
+});

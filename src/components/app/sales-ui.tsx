@@ -311,3 +311,30 @@ export function Row({ label, children }: { label: string; children: ReactNode })
     </div>
   );
 }
+
+export function downloadCsv(filename: string, csv: string) {
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function SimpleTable({ headers, children }: { headers: string[]; children: ReactNode }) {
+  return (
+    <div className="panel overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="bg-surface-2/50 text-muted-foreground">
+          <tr className="text-right">
+            {headers.map((h) => (
+              <th key={h} className="p-3 font-medium">{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}

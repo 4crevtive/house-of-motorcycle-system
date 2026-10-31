@@ -1,36 +1,22 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
-import { Construction, Check } from "lucide-react";
-import { PLANNED_MODULES } from "@/components/app/nav";
-import { PageHeader } from "@/components/app/ui";
-import { Badge } from "@/components/ui/badge";
+import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+
+// Old "coming soon" links now point at the real sections.
+const MOVED = {
+  reservations: "/reservations",
+  sales: "/sales",
+  installments: "/installments",
+  finance: "/finance",
+  commissions: "/commissions",
+  "after-sales": "/after-sales",
+  purchases: "/purchases",
+  reports: "/reports",
+} as const;
 
 export const Route = createFileRoute("/_authenticated/modules/$module")({
   beforeLoad: ({ params }) => {
-    if (!PLANNED_MODULES[params.module]) throw notFound();
+    const to = MOVED[params.module as keyof typeof MOVED];
+    if (!to) throw notFound();
+    throw redirect({ to, replace: true });
   },
-  head: () => ({ meta: [{ title: "قيد التطوير — العامرية موتو" }] }),
-  component: PlannedModule,
+  component: () => null,
 });
-
-function PlannedModule() {
-  const { module } = Route.useParams();
-  const m = PLANNED_MODULES[module];
-  if (!m) return null;
-  return (
-    <div className="mx-auto max-w-2xl">
-      <PageHeader title={m.label} description={<Badge variant="lime">{m.phase} من خطة التنفيذ</Badge>} />
-      <div className="panel speed-lines p-8">
-        <Construction className="h-10 w-10 text-lime" />
-        <h2 className="mt-4 text-lg font-bold">هذا القسم ضمن المراحل القادمة</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          القاعدة جاهزة: العملاء، المخزون بالشاسيه، الصلاحيات وسجل التدقيق. هذا القسم سيُبنى فوقها بنفس القواعد المعتمدة في الملف المرجعي.
-        </p>
-        <ul className="mt-5 space-y-2 text-sm">
-          {m.scope.map((s) => (
-            <li key={s} className="flex items-center gap-2"><Check className="h-4 w-4 text-lime" /> {s}</li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
