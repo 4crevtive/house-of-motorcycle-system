@@ -177,3 +177,114 @@ export const formatDate = (v: string | null | undefined) => (v ? d.format(new Da
 
 export const conversionRate = (won: number, total: number) => (total > 0 ? won / total : 0);
 export const formatPercent = (r: number) => `${Math.round(r * 100)}%`;
+
+// ---------- Reservations, payments, sales (Phase 4) ----------
+// Mirrors public.can_collect / can_verify_payments / discount_limit_pct and the create_invoice approval rule.
+
+const COLLECT_ROLES: AppRole[] = [...CRM_ROLES, "accountant", "collections"];
+const VERIFY_ROLES: AppRole[] = ["owner", "general_manager", "accountant"];
+const TOP_ROLES: AppRole[] = ["owner", "general_manager"];
+export const canCollect = (roles: AppRole[]) => hasAny(roles, COLLECT_ROLES);
+export const canVerifyPayments = (roles: AppRole[]) => hasAny(roles, VERIFY_ROLES);
+export const isTopManager = (roles: AppRole[]) => hasAny(roles, TOP_ROLES);
+
+export const SETTING_KEYS = [
+  "deposit_min_amount",
+  "reservation_days",
+  "discount_limit_sales_manager_pct",
+  "discount_limit_sales_pct",
+  "discount_limit_moderator_pct",
+] as const;
+export type SettingKey = (typeof SETTING_KEYS)[number];
+export type AppSettings = Record<SettingKey, number>;
+export function settingsFromRows(rows: { key: string; value: number | string }[] | null | undefined): AppSettings {
+  const out = Object.fromEntries(SETTING_KEYS.map((k) => [k, 0])) as AppSettings;
+  for (const r of rows ?? []) if ((SETTING_KEYS as readonly string[]).includes(r.key)) out[r.key as SettingKey] = Number(r.value);
+  return out;
+}
+
+/** Highest discount % the user may give without approval. Owner / general manager are unlimited (100). */
+export function discountLimitPct(roles: AppRole[], s: AppSettings): number {
+  if (isTopManager(roles)) return 100;
+  return Math.max(
+    0,
+    roles.includes("sales_manager") ? s.discount_limit_sales_manager_pct : 0,
+    roles.includes("sales") ? s.discount_limit_sales_pct : 0,
+    roles.includes("moderator") ? s.discount_limit_moderator_pct : 0,
+  );
+}
+
+export type InvoiceLineInput = { listPrice: number | null; minimumPrice: number | null; unitPrice: number };
+
+export function invoiceTotals(lines: InvoiceLineInput[]) {
+  const subtotal = lines.reduce((s, l) => s + (l.listPrice ?? l.unitPrice), 0);
+  const total = lines.reduce((s, l) => s + l.unitPrice, 0);
+  const discount = Math.max(subtotal - total, 0);
+  return { subtotal, total, discount, discountPct: subtotal > 0 ? (discount * 100) / subtotal : 0 };
+}
+
+/** An invoice needs manager approval when the discount exceeds the user's limit or any price is under the model minimum. */
+export function invoiceApproval(roles: AppRole[], s: AppSettings, lines: InvoiceLineInput[]): { needsApproval: boolean; reason: string | null } {
+  if (isTopManager(roles)) return { needsApproval: false, reason: null };
+  const belowMin = lines.some((l) => l.minimumPrice !== null && l.unitPrice < l.minimumPrice);
+  if (belowMin) return { needsApproval: true, reason: "سعر أقل من الحد الأدنى للبيع" };
+  const limit = discountLimitPct(roles, s);
+  const { discountPct } = invoiceTotals(lines);
+  if (discountPct > limit) return { needsApproval: true, reason: `خصم أعلى من حدك (${limit}%)` };
+  return { needsApproval: false, reason: null };
+}
+
+/** Remaining amount: total − applied deposit − every non-void receipt on the invoice. */
+export function invoiceBalance(total: number, depositApplied: number, payments: { amount: number | string; status: string }[]) {
+  const paid = payments.filter((p) => p.status !== "void").reduce((s, p) => s + Number(p.amount), 0);
+  return Number(total) - Number(depositApplied) - paid;
+}
+
+/** Verified deposits only count toward confirming a reservation. */
+export function verifiedDeposit(payments: { amount: number | string; status: string }[]) {
+  return payments.filter((p) => p.status === "verified").reduce((s, p) => s + Number(p.amount), 0);
+}
+
+export const RESERVATION_STATUSES: Record<string, { label: string; tone: BadgeTone }> = {
+  draft: { label: "مسودة — بانتظار العربون", tone: "warning" },
+  confirmed: { label: "مؤكد", tone: "success" },
+  expired: { label: "منتهي", tone: "muted" },
+  cancelled: { label: "ملغى", tone: "destructive" },
+  converted: { label: "تحول لفاتورة", tone: "lime" },
+};
+
+export const INVOICE_STATUSES: Record<string, { label: string; tone: BadgeTone }> = {
+  pending_approval: { label: "بانتظار موافقة الخصم", tone: "warning" },
+  approved: { label: "معتمدة", tone: "success" },
+  cancelled: { label: "ملغاة", tone: "destructive" },
+};
+
+export const DELIVERY_STATUSES: Record<string, { label: string; tone: BadgeTone }> = {
+  pending: { label: "لم تُسلّم", tone: "info" },
+  delivered: { label: "تم التسليم", tone: "muted" },
+};
+
+export const PAYMENT_METHODS: Record<string, string> = {
+  cash: "نقدي",
+  bank_transfer: "تحويل بنكي",
+  instapay: "إنستاباي",
+  wallet: "محفظة إلكترونية",
+  card: "بطاقة",
+};
+
+export const PAYMENT_STATUSES: Record<string, { label: string; tone: BadgeTone }> = {
+  pending_verification: { label: "بانتظار المراجعة", tone: "warning" },
+  verified: { label: "مراجَع", tone: "success" },
+  void: { label: "ملغى", tone: "destructive" },
+};
+
+export const SALE_PAYMENT_TYPES: Record<string, string> = { cash: "كاش", installments: "تقسيط" };
+
+/** Must all be ticked before delivery — same keys enforced by public.deliver_invoice. */
+export const DELIVERY_CHECKLIST: { key: string; label: string }[] = [
+  { key: "identity_checked", label: "مراجعة بطاقة الرقم القومي للعميل" },
+  { key: "unit_inspected", label: "فحص المركبة مع العميل ومطابقة الشاسيه والموتور" },
+  { key: "documents_handed", label: "تسليم الفاتورة وأوراق المركبة" },
+  { key: "keys_handed", label: "تسليم المفاتيح والملحقات" },
+  { key: "customer_signed", label: "توقيع العميل على إقرار الاستلام" },
+];
