@@ -20,3 +20,5 @@
 - Pure business vocabulary/rules for the UI (labels, phone normalization, follow-up state, permission checks) live in `src/lib/domain.ts` with tests in `src/lib/domain.test.ts`; `normalizePhone` must match SQL `public.normalize_phone`.
 - Signed-in pages live under `src/routes/_authenticated/` and render inside `AppShell`; unbuilt modules use `/modules/$module` driven by `PLANNED_MODULES` in `src/components/app/nav.ts`.
 - UI is Arabic RTL (`<html dir="rtl" lang="ar">`), dark brand theme tokens in `src/styles.css`.
+- Sales tables (`reservations`, `sales_invoices`, `sales_invoice_lines`, `payments`) are read-only via the API; every write goes through SECURITY DEFINER commands with explicit role checks — keeps unit status, lead stage and money consistent in one transaction.
+- Management-adjustable business limits live in `public.app_settings` (read via `get_setting`), never hardcoded in SQL or UI; `invoiceApproval`/`discountLimitPct` in `domain.ts` must match SQL `create_invoice`/`discount_limit_pct`.
