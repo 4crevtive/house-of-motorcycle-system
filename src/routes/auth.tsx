@@ -34,12 +34,34 @@ function AuthPage() {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     setLoading(true);
+    const email = String(fd.get("email"));
     const { error } = await supabase.auth.signInWithPassword({
-      email: String(fd.get("email")),
+      email,
       password: String(fd.get("password")),
     });
     setLoading(false);
-    if (error) { toast.error("بيانات الدخول غير صحيحة أو الحساب غير مفعل"); return; }
+    if (error) {
+      if (error.code === "email_not_confirmed") {
+        toast.error("لم يتم تأكيد البريد بعد. افتح رسالة التأكيد في بريدك (راجع الـ Spam).", {
+          duration: 12000,
+          action: {
+            label: "إعادة إرسال",
+            onClick: async () => {
+              const { error: e2 } = await supabase.auth.resend({
+                type: "signup",
+                email,
+                options: { emailRedirectTo: window.location.origin + "/dashboard" },
+              });
+              if (e2) toast.error(e2.message);
+              else toast.success("تم إرسال رسالة تأكيد جديدة إلى بريدك.");
+            },
+          },
+        });
+        return;
+      }
+      toast.error("البريد أو كلمة المرور غير صحيحة");
+      return;
+    }
     navigate({ to: "/dashboard" });
   }
 
