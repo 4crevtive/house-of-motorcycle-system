@@ -227,7 +227,7 @@ function ReceiveDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   );
 }
 
-function UnitSheet({ unitId, onClose }: { unitId?: string; onClose: () => void }) {
+function UnitSheet({ unitId, onClose }: { unitId?: string | undefined; onClose: () => void }) {
   const perms = usePermissions();
   const staffName = useStaffName();
   const qc = useQueryClient();

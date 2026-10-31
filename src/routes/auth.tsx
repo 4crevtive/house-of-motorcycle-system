@@ -39,7 +39,7 @@ function AuthPage() {
       password: String(fd.get("password")),
     });
     setLoading(false);
-    if (error) return toast.error("بيانات الدخول غير صحيحة أو الحساب غير مفعل");
+    if (error) { toast.error("بيانات الدخول غير صحيحة أو الحساب غير مفعل"); return; }
     navigate({ to: "/dashboard" });
   }
 
@@ -56,7 +56,7 @@ function AuthPage() {
       },
     });
     setLoading(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("تم إنشاء الحساب. افتح بريدك لتأكيد الحساب ثم سجل الدخول.");
     setMode("signin");
   }
@@ -69,7 +69,7 @@ function AuthPage() {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setLoading(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك.");
     setMode("signin");
   }

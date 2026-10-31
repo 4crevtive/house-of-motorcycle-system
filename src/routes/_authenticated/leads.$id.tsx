@@ -98,7 +98,7 @@ function LeadDetail() {
   });
 
   const setFollowUp = useMutation({
-    mutationFn: async (v: { id: string; status: "done" | "cancelled"; outcome?: string }) => {
+    mutationFn: async (v: { id: string; status: "done" | "cancelled"; outcome?: string | undefined }) => {
       const { error } = await supabase.from("follow_ups").update({ status: v.status, outcome: v.outcome ?? null }).eq("id", v.id);
       if (error) throw error;
     },
