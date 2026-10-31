@@ -48,6 +48,9 @@ export function usePermissions() {
     canManageInventory: rules.canManageInventory(roles),
     canSeeCost: rules.canSeeCost(roles),
     canSeeAudit: rules.canSeeAudit(roles),
+    canCollect: rules.canCollect(roles),
+    canVerifyPayments: rules.canVerifyPayments(roles),
+    isTopManager: rules.isTopManager(roles),
   };
 }
 
@@ -94,6 +97,8 @@ export function errorMessage(e: unknown): string {
     const m = String((e as { message: unknown }).message);
     if (m.includes("vehicle_units_chassis_unique")) return "رقم الشاسيه مسجل بالفعل";
     if (m.includes("duplicate key")) return "القيمة مسجلة من قبل";
+    if (m.includes("one_active_reservation_per_unit")) return "الوحدة محجوزة بالفعل";
+    if (m.includes("invoice_uses_reservation_once")) return "هذا الحجز تحول لفاتورة من قبل";
     if (m.includes("row-level security")) return "ليس لديك صلاحية لتنفيذ هذا الإجراء";
     return m;
   }
