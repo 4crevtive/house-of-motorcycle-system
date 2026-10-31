@@ -51,6 +51,7 @@ export function usePermissions() {
     canCollect: rules.canCollect(roles),
     canVerifyPayments: rules.canVerifyPayments(roles),
     isTopManager: rules.isTopManager(roles),
+    canFinance: rules.canFinance(roles),
   };
 }
 

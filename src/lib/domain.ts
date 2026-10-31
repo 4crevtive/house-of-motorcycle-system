@@ -288,3 +288,119 @@ export const DELIVERY_CHECKLIST: { key: string; label: string }[] = [
   { key: "keys_handed", label: "تسليم المفاتيح والملحقات" },
   { key: "customer_signed", label: "توقيع العميل على إقرار الاستلام" },
 ];
+
+// ---------- Installments, finance, commissions, after-sales, purchases ----------
+export const canFinance = (roles: AppRole[]) => hasAny(roles, ["owner", "general_manager", "accountant"]);
+
+export type ScheduleRow = { id: string; seq: number; due_date: string; amount: number | string };
+export type ScheduleState = "paid" | "partial" | "overdue" | "due_soon" | "upcoming";
+export type AllocatedRow = ScheduleRow & { paid: number; remaining: number; state: ScheduleState; daysLate: number };
+
+/**
+ * Allocates money paid toward the current schedule version to the oldest installments first.
+ * `today` is a YYYY-MM-DD string (Cairo date). An installment is overdue once its due date has passed unpaid.
+ */
+export function allocateSchedule(rows: ScheduleRow[], paidToward: number, today: string): AllocatedRow[] {
+  let left = Math.max(paidToward, 0);
+  const todayMs = Date.parse(today + "T00:00:00Z");
+  return [...rows]
+    .sort((a, b) => a.seq - b.seq)
+    .map((r) => {
+      const amount = Number(r.amount);
+      const paid = Math.min(left, amount);
+      left -= paid;
+      const remaining = Math.round((amount - paid) * 100) / 100;
+      const dueMs = Date.parse(r.due_date + "T00:00:00Z");
+      const daysLate = remaining > 0 && dueMs < todayMs ? Math.round((todayMs - dueMs) / 86_400_000) : 0;
+      let state: ScheduleState;
+      if (remaining <= 0) state = "paid";
+      else if (daysLate > 0) state = "overdue";
+      else if (paid > 0) state = "partial";
+      else if (dueMs - todayMs <= 7 * 86_400_000) state = "due_soon";
+      else state = "upcoming";
+      return { ...r, paid, remaining, state, daysLate };
+    });
+}
+
+/** Aging buckets for overdue installments (days late). */
+export function agingBucket(daysLate: number): "0" | "1-30" | "31-60" | "61-90" | "90+" {
+  if (daysLate <= 0) return "0";
+  if (daysLate <= 30) return "1-30";
+  if (daysLate <= 60) return "31-60";
+  if (daysLate <= 90) return "61-90";
+  return "90+";
+}
+
+export const SCHEDULE_STATES: Record<ScheduleState, { label: string; tone: BadgeTone }> = {
+  paid: { label: "مسدد", tone: "success" },
+  partial: { label: "مسدد جزئيًا", tone: "info" },
+  overdue: { label: "متأخر", tone: "destructive" },
+  due_soon: { label: "مستحق قريبًا", tone: "warning" },
+  upcoming: { label: "قادم", tone: "muted" },
+};
+
+/** Cairo calendar date as YYYY-MM-DD. */
+export function cairoToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+export const CASHBOX_TYPES: Record<string, string> = { cash: "نقدية", bank: "بنك", wallet: "محافظ" };
+export const CASH_MOVEMENT_KINDS: Record<string, string> = {
+  expense: "مصروف",
+  transfer: "تحويل بين الخزائن",
+  owner_draw: "مسحوبات المالك",
+  owner_deposit: "إيداع من المالك",
+  commission: "صرف عمولات",
+  supplier_payment: "سداد مورد",
+  adjustment: "فرق جرد",
+};
+export const EXPENSE_CATEGORIES = ["إيجار", "كهرباء ومياه", "رواتب", "دعاية وإعلانات", "نقل وشحن", "صيانة", "ترخيص وأوراق", "ضيافة", "أخرى"];
+
+/** Commission for one invoice under a rule: % of invoice total + fixed amount per unit. */
+export function commissionAmount(total: number, units: number, rule: { pct: number | string; fixed_per_unit: number | string }) {
+  return Math.round((total * Number(rule.pct)) / 100 * 100 + Number(rule.fixed_per_unit) * units * 100) / 100;
+}
+
+export const PAPERWORK_STATUSES: { value: string; label: string; tone: BadgeTone }[] = [
+  { value: "pending", label: "لم تبدأ", tone: "muted" },
+  { value: "documents_collected", label: "تم تجميع المستندات", tone: "info" },
+  { value: "license_submitted", label: "تم التقديم للمرور", tone: "warning" },
+  { value: "plates_issued", label: "صدرت اللوحات والرخصة", tone: "lime" },
+  { value: "handed_to_customer", label: "تم التسليم للعميل", tone: "success" },
+];
+export const CASE_TYPES: Record<string, string> = { complaint: "شكوى", warranty: "ضمان", maintenance: "صيانة", inquiry: "استفسار" };
+export const CASE_STATUSES: Record<string, { label: string; tone: BadgeTone }> = {
+  open: { label: "مفتوحة", tone: "warning" },
+  in_progress: { label: "جاري العمل", tone: "info" },
+  resolved: { label: "تم الحل", tone: "success" },
+  closed: { label: "مغلقة", tone: "muted" },
+};
+
+/** Warranty is active until delivered date + N months. */
+export function warrantyUntil(deliveredAt: string, months: number): Date {
+  const d = new Date(deliveredAt);
+  d.setMonth(d.getMonth() + months);
+  return d;
+}
+
+export const PO_STATUSES: Record<string, { label: string; tone: BadgeTone }> = {
+  draft: { label: "مسودة — بانتظار الاعتماد", tone: "warning" },
+  approved: { label: "معتمد", tone: "info" },
+  partially_received: { label: "استلام جزئي", tone: "lime" },
+  received: { label: "تم الاستلام", tone: "success" },
+  cancelled: { label: "ملغى", tone: "destructive" },
+};
+
+/** Days a unit has been in stock (for slow-moving stock report). */
+export function daysInStock(receivedAt: string, now: Date = new Date()) {
+  return Math.max(0, Math.floor((now.getTime() - new Date(receivedAt).getTime()) / 86_400_000));
+}
+
+/** CSV with BOM so Excel opens Arabic correctly. */
+export function toCsv(headers: string[], rows: (string | number | null | undefined)[][]): string {
+  const esc = (v: string | number | null | undefined) => {
+    const s = v === null || v === undefined ? "" : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return "\uFEFF" + [headers, ...rows].map((r) => r.map(esc).join(",")).join("\n");
+}
