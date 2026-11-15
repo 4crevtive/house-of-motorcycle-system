@@ -11,6 +11,8 @@
 
 ## Architecture rules (AL-AMIRIYA MOTO ERP/CRM)
 
+- Keep `/` as a replace redirect to `/auth` rather than a landing page, so the entry URL opens login without adding a redundant history entry.
+
 - Business rules live in the database: multi-step actions are SQL functions (`create_lead`, `assign_lead`, `receive_vehicle`, `pass_unit_inspection`, `transfer_unit`) called via `supabase.rpc` — keeps each business action atomic in one transaction.
 - Permissions are enforced by RLS using role helpers (`has_role`, `is_manager`, `is_crm_user`, `can_manage_inventory`, `can_see_cost`); UI hiding in `src/lib/session.ts` only mirrors them — never rely on the UI alone.
 - Roles live only in `public.user_roles` (enum `app_role`); the first account to sign up becomes owner via the `handle_new_user` trigger.
