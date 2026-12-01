@@ -26,3 +26,4 @@
 - Management-adjustable business limits live in `public.app_settings` (read via `get_setting`), never hardcoded in SQL or UI; `invoiceApproval`/`discountLimitPct` in `domain.ts` must match SQL `create_invoice`/`discount_limit_pct`.
 - Installment paid/overdue state is derived, not stored: payments on the invoice since `base_paid` are allocated oldest-first to the current schedule version (`allocateSchedule` in `domain.ts`); rescheduling adds a new version and keeps old rows.
 - Cashbox balance is derived from verified payments whose method maps to the cashbox plus append-only `cash_movements`; never store a running balance.
+- Generate page metadata through the shared branded helper so titles and social previews stay consistent across routes.
