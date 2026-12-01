@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -7,6 +8,7 @@
 >
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
+
 <!-- LOVABLE:END -->
 
 ## Architecture rules (HOUSE OF MOTORCYCLE — بيت الموتسيكلات)
@@ -18,7 +20,7 @@
 
 - Business rules live in the database: multi-step actions are SQL functions (`create_lead`, `assign_lead`, `receive_vehicle`, `pass_unit_inspection`, `transfer_unit`) called via `supabase.rpc` — keeps each business action atomic in one transaction.
 - Permissions are enforced by RLS using role helpers (`has_role`, `is_manager`, `is_crm_user`, `can_manage_inventory`, `can_see_cost`); UI hiding in `src/lib/session.ts` only mirrors them — never rely on the UI alone.
-- Roles live only in `public.user_roles` (enum `app_role`); the first account to sign up becomes owner via the `handle_new_user` trigger.
+- Roles live only in `public.user_roles` (enum `app_role`); the first account to sign up becomes owner via the `handle_new_user` trigger. Additional employee accounts are created from `/admin/users` through the `createEmployeeAccount` server function (`src/lib/admin-users.functions.ts`), which verifies the caller is `owner`/`general_manager` and uses the server-only service role; only `owner` may grant `owner`.
 - Purchase cost is stored in a separate table (`vehicle_unit_costs`) readable only by cost roles, so moderators/sales cannot read it through the API.
 - Ledger-style tables (`inventory_movements`, `lead_activities`, `lead_stage_history`, `lead_assignments`, `audit_logs`) are append-only: no update/delete grants.
 - Sensitive tables get the generic `audit_row()` trigger; new sensitive tables must add it too.

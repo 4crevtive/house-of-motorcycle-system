@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { FormField, NativeSelect } from "@/components/app/ui";
 import { ALL_ROLES, ROLE_LABELS, normalizePhone, type AppRole } from "@/lib/domain";
+import { createEmployeeAccount, type CreatedEmployee } from "@/lib/admin-users.functions";
 import { errorMessage, usePermissions } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -57,10 +58,6 @@ function useActiveBranches(enabled: boolean) {
   });
 }
 
-type CreateUserResponse = {
-  user: { id: string; email: string; full_name: string; roles: string[]; branch_id: string | null };
-};
-
 async function createEmployee(payload: {
   full_name: string;
   email: string;
@@ -69,28 +66,10 @@ async function createEmployee(payload: {
   employee_code: string | null;
   branch_id: string | null;
   roles: AppRole[];
-}) {
-  const { data, error } = await supabase.functions.invoke<CreateUserResponse & { error?: string }>(
-    "admin-create-user",
-    { body: payload },
-  );
-
-  if (error) {
-    let message = error.message || "تعذر إنشاء الحساب.";
-    const context = (error as { context?: Response }).context;
-    if (context && typeof context.json === "function") {
-      try {
-        const parsed = (await context.json()) as { error?: string };
-        if (parsed?.error) message = parsed.error;
-      } catch {
-        /* keep the generic message */
-      }
-    }
-    throw new Error(message);
-  }
-
-  if (data?.error) throw new Error(data.error);
-  return data;
+}): Promise<CreatedEmployee> {
+  const result = await createEmployeeAccount({ data: payload });
+  if (!result.ok) throw new Error(result.error);
+  return result.user;
 }
 
 export function CreateUserDialog({
@@ -136,7 +115,7 @@ export function CreateUserDialog({
   const create = useMutation({
     mutationFn: createEmployee,
     onSuccess: (data) => {
-      toast.success(`تم إنشاء حساب ${data?.user.email ?? email}`, {
+      toast.success(`تم إنشاء حساب ${data.email}`, {
         description: "الحساب يعمل الآن — سلّم الموظف البريد وكلمة المرور.",
       });
       qc.invalidateQueries({ queryKey: ["staff"] });
