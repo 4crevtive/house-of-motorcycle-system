@@ -482,7 +482,7 @@ function NewInvoiceDialog({
   const approval = invoiceApproval(perms.roles, settings, inputs);
   const deposit = reservation ? verifiedDeposit(reservation.payments) : 0;
   const pickable = (units.data ?? []).filter((u) => !lines.some((l) => l.unitId === u.id));
-  const plan = installmentPlan(totals.total, Number(pct) || 0, Number(count) || 0, deposit);
+  const plan = installmentPlan(totals.total - deposit, Number(pct) || 0, Number(count) || 0);
   const wantsPlan = paymentType === "installments" && canPlan;
 
   const m = useMutation({

@@ -254,9 +254,9 @@ export function financeCharge(base: number, pct: number): number {
 }
 
 /** Installment plan preview: interest, total payable and installment amounts (the last absorbs rounding). */
-export function installmentPlan(base: number, pct: number, count: number, deduct = 0) {
+export function installmentPlan(base: number, pct: number, count: number) {
   const charge = financeCharge(base, pct);
-  const total = Math.max((Number(base) || 0) + charge - Math.max(Number(deduct) || 0, 0), 0);
+  const total = Math.max((Number(base) || 0) + charge, 0);
   const n = Math.max(Math.floor(Number(count) || 0), 0);
   const per = n > 0 ? Math.floor((total / n) * 100) / 100 : 0;
   const last = n > 0 ? Math.round((total - per * (n - 1)) * 100) / 100 : 0;

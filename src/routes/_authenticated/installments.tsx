@@ -158,7 +158,6 @@ function InstallmentsPage() {
     id: string;
     number: string;
     balance: number;
-    total: number;
   } | null>(null);
   const [q, setQ] = useState("");
   const handledInvoice = useRef<string | null>(null);
@@ -172,7 +171,6 @@ function InstallmentsPage() {
         id: row.id,
         number: row.invoice_number,
         balance: row.balance,
-        total: row.total,
       });
     }
   }, [invoiceParam, awaiting.data]);
@@ -263,7 +261,6 @@ function InstallmentsPage() {
                       id: i.id,
                       number: i.invoice_number,
                       balance: i.balance,
-                      total: i.total,
                     })
                   }
                 >
@@ -411,7 +408,6 @@ function InstallmentsPage() {
 
 function ScheduleForm({
   balance,
-  deduct = 0,
   onSubmit,
   pending,
   submitLabel,
@@ -420,7 +416,6 @@ function ScheduleForm({
   withInterest,
 }: {
   balance: number;
-  deduct?: number;
   onSubmit: (v: {
     count: number;
     first: string;
@@ -444,7 +439,7 @@ function ScheduleForm({
   const maxPct = settings.installment_interest_max_pct || 50;
   const n = Math.max(Number(count) || 0, 0);
   const useInterest = !!withInterest && interestSupport;
-  const plan = installmentPlan(balance, useInterest ? Number(pct) || 0 : 0, n, deduct);
+  const plan = installmentPlan(balance, useInterest ? Number(pct) || 0 : 0, n);
   return (
     <form
       className="grid gap-4"
@@ -503,7 +498,7 @@ function ScheduleForm({
         </FormField>
       )}
       <div className="rounded-lg border bg-surface-2/40 p-3 text-sm">
-        <Row label="المبلغ الممول">{formatMoney(Math.max(balance - deduct, 0))}</Row>
+        <Row label="المبلغ الممول">{formatMoney(balance)}</Row>
         {plan.charge > 0 && (
           <Row label={`فائدة ${formatNumber(Number(pct) || 0)}%`}>{formatMoney(plan.charge)}</Row>
         )}
@@ -537,7 +532,7 @@ function ContractDialog({
   onClose,
   onCreated,
 }: {
-  invoice: { id: string; number: string; balance: number; total: number };
+  invoice: { id: string; number: string; balance: number };
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
@@ -591,8 +586,7 @@ function ContractDialog({
           </DialogDescription>
         </DialogHeader>
         <ScheduleForm
-          balance={invoice.total}
-          deduct={Math.max(invoice.total - invoice.balance, 0)}
+          balance={invoice.balance}
           onSubmit={(v) => m.mutate(v)}
           pending={m.isPending}
           submitLabel="إنشاء العقد"

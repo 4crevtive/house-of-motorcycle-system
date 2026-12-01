@@ -89,13 +89,14 @@ begin
     raise exception 'لا يمكن تعديل الفائدة بعد تسجيل دفعات على الفاتورة';
   end if;
 
-  v_base := greatest(i.total - i.finance_charge, 0);
+  v_base := greatest(i.total - i.finance_charge - i.deposit_applied, 0);
   v_charge := round(v_base * p_pct / 100.0, 2);
   update public.sales_invoices
-  set finance_charge = v_charge, total = v_base + v_charge
+  set finance_charge = v_charge, total = (i.total - i.finance_charge) + v_charge
   where id = i.id;
   if i.lead_id is not null then
-    update public.leads set sale_value = v_base + v_charge where id = i.lead_id and stage = 'won';
+    update public.leads set sale_value = (i.total - i.finance_charge) + v_charge
+    where id = i.lead_id and stage = 'won';
   end if;
   return v_charge;
 end $$;
