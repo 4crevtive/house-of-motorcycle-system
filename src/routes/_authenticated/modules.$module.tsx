@@ -10,6 +10,8 @@ const MOVED = {
   "after-sales": "/after-sales",
   purchases: "/purchases",
   reports: "/reports",
+  branches: "/admin/branches",
+  scan: "/scan",
 } as const;
 
 export const Route = createFileRoute("/_authenticated/modules/$module")({

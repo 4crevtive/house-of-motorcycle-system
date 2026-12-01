@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { History } from "lucide-react";
@@ -10,7 +11,7 @@ import { formatDateTime } from "@/lib/domain";
 import { useStaffName } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/admin/audit")({
-  head: () => ({ meta: [{ title: "سجل التدقيق — العامرية موتو" }] }),
+  head: () => ({ meta: brandPageMeta("سجل التدقيق", "سجل غير قابل للتعديل لكل العمليات الحساسة في النظام.") }),
   component: AuditPage,
 });
 

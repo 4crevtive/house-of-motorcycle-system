@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,17 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({
-    meta: [
-      { title: "تعيين كلمة مرور جديدة — العامرية موتو" },
-      { name: "description", content: "تعيين كلمة مرور جديدة لحساب موظف العامرية موتو." },
-      { property: "og:title", content: "تعيين كلمة مرور جديدة — العامرية موتو" },
-      { property: "og:description", content: "تعيين كلمة مرور جديدة لحساب موظف العامرية موتو." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: () => ({ meta: brandPageMeta("تعيين كلمة مرور جديدة", "تعيين كلمة مرور جديدة لحساب موظف بيت الموتسيكلات.", [{ name: "robots", content: "noindex" }]) }),
   component: ResetPassword,
 });
 

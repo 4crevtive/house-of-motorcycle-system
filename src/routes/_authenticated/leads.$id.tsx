@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -27,7 +28,7 @@ import { errorMessage, usePermissions, useStaff, useStaffName } from "@/lib/sess
 import { variantLabel } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/leads/$id")({
-  head: () => ({ meta: [{ title: "تفاصيل الفرصة — العامرية موتو" }] }),
+  head: () => ({ meta: brandPageMeta("تفاصيل الفرصة", "بيانات الفرصة والمتابعات وتغييرات المرحلة.") }),
   component: LeadDetail,
 });
 

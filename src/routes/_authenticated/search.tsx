@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useQuery } from "@tanstack/react-query";
 import { Boxes, Contact, Search, Users } from "lucide-react";
 import { z } from "zod";
@@ -8,7 +9,7 @@ import { EmptyState, PageHeader } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authenticated/search")({
   validateSearch: z.object({ q: z.string().optional().default("") }),
-  head: () => ({ meta: [{ title: "البحث — العامرية موتو" }] }),
+  head: () => ({ meta: brandPageMeta("البحث", "بحث موحد بالاسم والموبايل والشاسيه والموتور ورقم الفرصة.") }),
   component: SearchPage,
 });
 

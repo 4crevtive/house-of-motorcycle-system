@@ -1,4 +1,4 @@
-# AL-AMIRIYA MOTO — Roadmap (from Master Blueprint V3.1)
+# HOUSE OF MOTORCYCLE (بيت الموتسيكلات) — Roadmap (from Master Blueprint V3.1)
 
 - [x] Phase 1 Foundation: auth, branch, roles, RLS, audit log
 - [x] Phase 2 CRM: customers + contacts, leads pipeline, assignments/transfer, follow-ups, global search, dashboard
@@ -13,7 +13,7 @@
 - [x] Phase 7 Reports & exports: sales by model/category/employee, collections, slow stock, installment aging, profit (cost roles only), CSV export
 - [ ] Phase 7 (rest): notifications, PDF export
 - [ ] Phase 8 Production: opening balances, Google Sheets import, UAT
-- [ ] Prepare branches and vehicle scanning interface only; do not activate branch changes or scanning.
+- [x] Branches screen prepared (`/admin/branches`): list, add, activate — branch switching in operations and document transfer between branches remain disabled. Vehicle scanning screen prepared (`/scan`) as a placeholder only; scanning is not activated.
 - Placeholder values awaiting management (editable in إعدادات البيع والحجز): deposit minimum 2000, reservation 3 days, discount limits sales manager 5% / sales 2% / moderator 1%
 - Placeholder commission rules (editable on Commissions page): sales 1%, moderator 0.5%, sales manager 0.5% of invoice total, paid to the invoice creator
 - Blocked on management decisions (blueprint §13): commission split between moderator and closer, installment penalties

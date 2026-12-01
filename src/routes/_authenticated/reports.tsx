@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import { BarChart3, Download } from "lucide-react";
@@ -25,12 +26,7 @@ import { usePermissions, useStaffName } from "@/lib/session";
 import { variantLabel } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/reports")({
-  head: () => ({
-    meta: [
-      { title: "التقارير والتصدير — العامرية موتو" },
-      { name: "description", content: "تقارير المبيعات والتحصيل والمخزون الراكد وأعمار الأقساط والأرباح مع تصدير CSV." },
-    ],
-  }),
+  head: () => ({ meta: brandPageMeta("التقارير والتصدير", "تقارير المبيعات والتحصيل والمخزون الراكد وأعمار الأقساط والأرباح مع تصدير CSV.") }),
   component: ReportsPage,
 });
 

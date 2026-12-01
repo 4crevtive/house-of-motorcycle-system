@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -32,12 +33,7 @@ import { useSettings } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/installments")({
   validateSearch: z.object({ id: z.string().optional() }),
-  head: () => ({
-    meta: [
-      { title: "التقسيط والتحصيل — العامرية موتو" },
-      { name: "description", content: "عقود التقسيط المباشر وجداول الأقساط والمتأخرات وإعادة الجدولة." },
-    ],
-  }),
+  head: () => ({ meta: brandPageMeta("التقسيط والتحصيل", "عقود التقسيط المباشر وجداول الأقساط والمتأخرات وإعادة الجدولة.") }),
   component: InstallmentsPage,
 });
 

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -42,12 +43,7 @@ import { useAvailableUnits, useOpenLeadsForCustomer, useSettings, variantLabel }
 
 export const Route = createFileRoute("/_authenticated/sales")({
   validateSearch: z.object({ id: z.string().optional(), from: z.string().optional() }),
-  head: () => ({
-    meta: [
-      { title: "المبيعات والفواتير — العامرية موتو" },
-      { name: "description", content: "فواتير البيع بالشاسيه مع حدود الخصم والموافقات والتحصيل والتسليم." },
-    ],
-  }),
+  head: () => ({ meta: brandPageMeta("المبيعات والفواتير", "فواتير البيع بالشاسيه مع حدود الخصم والموافقات والتحصيل والتسليم.") }),
   component: SalesPage,
 });
 

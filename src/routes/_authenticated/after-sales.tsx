@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -28,12 +29,7 @@ import { errorMessage, usePermissions, useStaff, useStaffName } from "@/lib/sess
 import { useSettings, variantLabel } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/after-sales")({
-  head: () => ({
-    meta: [
-      { title: "ما بعد البيع والأوراق — العامرية موتو" },
-      { name: "description", content: "متابعة أوراق وترخيص كل مركبة، الضمان، الشكاوى والصيانة، وتقييم رضا العملاء." },
-    ],
-  }),
+  head: () => ({ meta: brandPageMeta("ما بعد البيع والأوراق", "متابعة أوراق وترخيص كل مركبة، الضمان، الشكاوى والصيانة، وتقييم رضا العملاء.") }),
   component: AfterSalesPage,
 });
 

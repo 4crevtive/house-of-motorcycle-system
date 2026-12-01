@@ -1,5 +1,8 @@
-export function brandPageMeta(title: string, description: string) {
-  const brandedTitle = `${title} — بيت الموتسيكلات`;
+import { BRAND } from "./brand";
+
+/** Build the page metadata for a route with the shared brand title/social copy. */
+export function brandPageMeta(title: string, description: string, extra: Record<string, string>[] = []) {
+  const brandedTitle = `${title} — ${BRAND.nameAr}`;
 
   return [
     { title: brandedTitle },
@@ -8,5 +11,6 @@ export function brandPageMeta(title: string, description: string) {
     { property: "og:description", content: description },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
+    ...extra,
   ];
 }

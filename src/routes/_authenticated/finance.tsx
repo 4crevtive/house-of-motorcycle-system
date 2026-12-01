@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -26,12 +27,7 @@ import { errorMessage, usePermissions, useStaffName } from "@/lib/session";
 import { useCashboxes, type Box } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/finance")({
-  head: () => ({
-    meta: [
-      { title: "الخزائن والمصروفات — العامرية موتو" },
-      { name: "description", content: "أرصدة الخزائن، المصروفات، التحويلات، جرد الشيفت ومراجعة التحصيل." },
-    ],
-  }),
+  head: () => ({ meta: brandPageMeta("الخزائن والمصروفات", "أرصدة الخزائن، المصروفات، التحويلات، جرد الشيفت ومراجعة التحصيل.") }),
   component: FinancePage,
 });
 

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Contact } from "lucide-react";
@@ -10,7 +11,7 @@ import { EmptyState, NativeSelect, PageHeader, TableShell } from "@/components/a
 import { CUSTOMER_TYPES, formatDate, normalizePhone } from "@/lib/domain";
 
 export const Route = createFileRoute("/_authenticated/customers/")({
-  head: () => ({ meta: [{ title: "ملفات العملاء — العامرية موتو" }] }),
+  head: () => ({ meta: brandPageMeta("ملفات العملاء", "كل ملفات العملاء وتواصلهم وفرصهم المفتوحة.") }),
   component: CustomersPage,
 });
 

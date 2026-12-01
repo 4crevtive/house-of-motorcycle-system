@@ -17,6 +17,8 @@ import {
   ShieldCheck,
   History,
   Settings2,
+  Building2,
+  ScanLine,
   type LucideIcon,
 } from "lucide-react";
 
@@ -25,7 +27,7 @@ export type NavItem = {
   label: string;
   icon: LucideIcon;
   params?: Record<string, string>;
-  requires?: "finance" | "stock_buying" | "reports";
+  requires?: "finance" | "stock_buying" | "reports" | "branches";
 };
 export type NavGroup = { title: string; items: NavItem[]; requires?: "crm" | "inventory" | "audit" | "owner" };
 
@@ -44,6 +46,7 @@ export const NAV: NavGroup[] = [
     title: "المخزون",
     items: [
       { to: "/inventory", label: "الوحدات بالشاسيه", icon: Boxes },
+      { to: "/scan", label: "مسح المركبات (Scan)", icon: ScanLine, requires: "stock_buying" },
       { to: "/catalog", label: "الكتالوج والأسعار", icon: Tags },
       { to: "/suppliers", label: "الموردون", icon: Truck },
     ],
@@ -76,6 +79,7 @@ export const NAV: NavGroup[] = [
     requires: "audit",
     items: [
       { to: "/admin/users", label: "المستخدمون والصلاحيات", icon: ShieldCheck },
+      { to: "/admin/branches", label: "الفروع", icon: Building2, requires: "branches" },
       { to: "/admin/settings", label: "إعدادات البيع والحجز", icon: Settings2 },
       { to: "/admin/audit", label: "سجل التدقيق", icon: History },
     ],

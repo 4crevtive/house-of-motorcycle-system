@@ -9,7 +9,10 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-## Architecture rules (AL-AMIRIYA MOTO ERP/CRM)
+## Architecture rules (HOUSE OF MOTORCYCLE — بيت الموتسيكلات)
+
+- Brand identity lives in `src/lib/brand.ts`; page metadata uses `brandPageMeta` from `src/lib/route-meta.ts`. The brand is بيت الموتسيكلات / House of Motorcycle.
+- Branches are prepared only: `/admin/branches` lists and manages branch records, but switching the active branch in operations and transferring documents between branches are not activated. `/scan` is a placeholder interface; vehicle scanning must not be wired up until management approves.
 
 - Keep `/` as a replace redirect to `/auth` rather than a landing page, so the entry URL opens login without adding a redundant history entry.
 

@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -20,12 +21,7 @@ import { useLocations, useSuppliers, useVariants, variantLabel } from "@/lib/que
 
 export const Route = createFileRoute("/_authenticated/purchases")({
   validateSearch: z.object({ id: z.string().optional() }),
-  head: () => ({
-    meta: [
-      { title: "المشتريات — العامرية موتو" },
-      { name: "description", content: "أوامر الشراء من الموردين، الاعتماد، والاستلام الجزئي بالشاسيه." },
-    ],
-  }),
+  head: () => ({ meta: brandPageMeta("المشتريات", "أوامر الشراء من الموردين، الاعتماد، والاستلام الجزئي بالشاسيه.") }),
   component: PurchasesPage,
 });
 

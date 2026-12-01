@@ -1,22 +1,25 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { LogOut, Menu, Plus, Search, Clock } from "lucide-react";
+import { LogOut, Menu, Plus, Search, Clock, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROLE_LABELS } from "@/lib/domain";
 import { usePermissions, useSignOut } from "@/lib/session";
+import { BRAND } from "@/lib/brand";
 import { NAV } from "./nav";
 import { NewLeadDialog } from "./NewLeadDialog";
-import mark from "@/assets/am-mark.png.asset.json";
+import logo from "@/assets/house-of-motorcycle-logo.png";
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const perms = usePermissions();
   const itemAllowed = (r: (typeof NAV)[number]["items"][number]["requires"]) => {
     if (r === "finance") return perms.canFinance;
     if (r === "stock_buying") return perms.canManageInventory || perms.canSeeCost;
-    if (r === "reports") return perms.isManager || perms.canFinance || perms.roles.includes("viewer");
+    if (r === "reports")
+      return perms.isManager || perms.canFinance || perms.roles.includes("viewer");
+    if (r === "branches") return perms.isTopManager;
     return true;
   };
   const groups = NAV.filter((g) => {
@@ -27,34 +30,71 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     .map((g) => ({ ...g, items: g.items.filter((i) => itemAllowed(i.requires)) }))
     .filter((g) => g.items.length > 0);
   return (
-    <div className="flex h-full flex-col">
-      <Link to="/dashboard" className="flex items-center gap-3 px-5 py-5" onClick={onNavigate}>
-        <img src={mark.url} alt="" className="h-8 w-auto" />
-        <div className="leading-tight">
-          <div className="font-display text-sm font-bold tracking-wide" dir="ltr">
-            AL-AMIRIYA <span className="text-lime">MOTO</span>
-          </div>
-          <div className="text-[11px] text-muted-foreground">نظام الإدارة ERP + CRM</div>
-        </div>
+    <div className="relative flex h-full flex-col overflow-hidden">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-24 right-0 h-52 w-52 rounded-full bg-brand/15 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-20 left-0 h-44 w-44 rounded-full bg-brand-deep/10 blur-3xl"
+      />
+
+      <Link
+        to="/dashboard"
+        className="group relative flex items-center gap-3 px-4 pb-4 pt-5"
+        onClick={onNavigate}
+      >
+        <span className="relative shrink-0">
+          <span
+            aria-hidden
+            className="absolute inset-0 rounded-2xl bg-brand/30 blur-xl transition-all duration-300 group-hover:bg-brand/50"
+          />
+          <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.05] shadow-[0_16px_38px_-18px_rgba(235,100,8,0.85)] backdrop-blur">
+            <img src={logo} alt={BRAND.nameAr} className="h-9 w-9 object-contain" />
+          </span>
+        </span>
+        <span className="min-w-0 leading-tight">
+          <span
+            className="block truncate font-display text-[11px] font-bold tracking-[0.16em]"
+            dir="ltr"
+          >
+            {BRAND.wordmarkFirst} <span className="text-brand-light">{BRAND.wordmarkAccent}</span>
+          </span>
+          <span className="mt-0.5 block text-[11px] text-muted-foreground">{BRAND.nameAr}</span>
+        </span>
       </Link>
-      <div className="lime-rule mx-5 opacity-40" />
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+
+      <div className="brand-rule mx-4 opacity-30" />
+
+      <nav
+        aria-label="القائمة الرئيسية"
+        className="sidebar-scroll relative flex-1 space-y-4 overflow-y-auto px-2.5 py-3.5"
+      >
         {groups.map((g) => (
           <div key={g.title}>
-            <div className="px-3 pb-1.5 text-[11px] font-medium text-muted-foreground/70">{g.title}</div>
-            <ul className="space-y-0.5">
+            <div className="mb-1.5 flex items-center gap-2 px-2.5">
+              <span className="text-[10px] font-semibold tracking-wide text-muted-foreground/60">
+                {g.title}
+              </span>
+              <span className="h-px flex-1 bg-gradient-to-l from-white/[0.09] via-white/[0.04] to-transparent" />
+            </div>
+            <ul className="space-y-1">
               {g.items.map((item) => (
                 <li key={item.label}>
                   <Link
                     to={item.to}
                     params={item.params as never}
                     onClick={onNavigate}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    className="nav-item group relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm text-sidebar-foreground/85 transition-all duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
                     activeProps={{
-                      className: "bg-sidebar-accent text-sidebar-accent-foreground font-medium [&>svg]:text-lime",
+                      className:
+                        "nav-item-active bg-gradient-to-l from-brand/25 via-brand/10 to-transparent font-semibold text-foreground shadow-[inset_0_1px_0_rgba(255,247,240,0.06)]",
                     }}
                   >
-                    <item.icon className="h-4 w-4 shrink-0" />
+                    <span className="nav-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-muted-foreground">
+                      <item.icon className="h-4 w-4" />
+                    </span>
                     <span className="truncate">{item.label}</span>
                   </Link>
                 </li>
@@ -63,6 +103,34 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         ))}
       </nav>
+
+      <div className="relative mt-auto border-t border-white/[0.06] px-3 py-3">
+        {perms.me?.branch && (
+          <div className="mb-2.5 flex items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-2">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-brand/25 bg-brand/10 text-brand-light">
+              <Building2 className="h-3.5 w-3.5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[11px] font-medium">{perms.me.branch.name}</div>
+              <div className="truncate text-[10px] text-muted-foreground">
+                {perms.roles.map((r) => ROLE_LABELS[r]).join(" · ") || "بدون صلاحية"}
+              </div>
+            </div>
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-2 px-1 text-[10px] text-muted-foreground/70">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-success opacity-75 motion-safe:animate-ping" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
+            </span>
+            متصل
+          </span>
+          <span dir="ltr" className="tracking-[0.14em]">
+            ERP · CRM
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -77,11 +145,18 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 right-0 z-30 hidden w-64 border-l border-sidebar-border bg-sidebar lg:block">
+      <aside className="fixed inset-y-0 right-0 z-30 hidden w-64 overflow-hidden border-l border-sidebar-border bg-[linear-gradient(180deg,#1b1714_0%,#141210_55%,#0f0d0c_100%)] shadow-[0_0_70px_-24px_rgba(0,0,0,0.95)] lg:block">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 w-px bg-gradient-to-b from-transparent via-brand/25 to-transparent"
+        />
         <SidebarContent />
       </aside>
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="right" className="w-72 bg-sidebar p-0">
+        <SheetContent
+          side="right"
+          className="w-72 border-l border-sidebar-border bg-[linear-gradient(180deg,#1b1714_0%,#141210_55%,#0f0d0c_100%)] p-0"
+        >
           <SheetTitle className="sr-only">القائمة</SheetTitle>
           <SidebarContent onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
@@ -89,7 +164,13 @@ export function AppShell() {
 
       <div className="lg:pr-64">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur md:px-6">
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="القائمة">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="lg:hidden"
+            onClick={() => setMobileOpen(true)}
+            aria-label="القائمة"
+          >
             <Menu />
           </Button>
           <form
@@ -113,20 +194,43 @@ export function AppShell() {
                 <Plus /> <span className="hidden sm:inline">عميل جديد</span>
               </Button>
             )}
+            {perms.me?.branch && (
+              <div
+                className="hidden items-center gap-1.5 rounded-full border bg-surface px-3 py-1 text-[11px] text-muted-foreground sm:flex"
+                title="الفرع النشط للحساب — تغيير الفرع غير مفعّل حاليًا"
+              >
+                <Building2 className="h-3.5 w-3.5 text-lime" />
+                <span>{perms.me.branch.name}</span>
+              </div>
+            )}
             <div className="hidden text-left leading-tight md:block">
-              <div className="text-sm font-medium">{perms.me?.fullName ?? <Skeleton className="h-4 w-20" />}</div>
+              <div className="text-sm font-medium">
+                {perms.me?.fullName ?? <Skeleton className="h-4 w-20" />}
+              </div>
               <div className="text-[11px] text-muted-foreground">
                 {perms.roles.map((r) => ROLE_LABELS[r]).join(" • ") || "بدون صلاحية"}
               </div>
             </div>
-            <Button variant="ghost" size="icon" onClick={signOut} aria-label="تسجيل الخروج" title="تسجيل الخروج">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={signOut}
+              aria-label="تسجيل الخروج"
+              title="تسجيل الخروج"
+            >
               <LogOut />
             </Button>
           </div>
         </header>
 
         <main className="p-4 md:p-6">
-          {perms.me && !perms.isStaff ? <PendingActivation /> : perms.me ? <Outlet /> : <ShellSkeleton />}
+          {perms.me && !perms.isStaff ? (
+            <PendingActivation />
+          ) : perms.me ? (
+            <Outlet />
+          ) : (
+            <ShellSkeleton />
+          )}
         </main>
       </div>
 
@@ -154,7 +258,8 @@ function PendingActivation() {
       <Clock className="mx-auto h-10 w-10 text-lime" />
       <h1 className="mt-4 text-xl font-bold">حسابك بانتظار التفعيل</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        تم إنشاء حسابك بنجاح. يقوم مالك النظام بتحديد دورك (مودريتور، مبيعات، مخزون…) من صفحة المستخدمين والصلاحيات، وبعدها تظهر لك الأقسام المسموح بها.
+        تم إنشاء حسابك بنجاح. يقوم مالك النظام بتحديد دورك (مودريتور، مبيعات، مخزون…) من صفحة
+        المستخدمين والصلاحيات، وبعدها تظهر لك الأقسام المسموح بها.
       </p>
     </div>
   );

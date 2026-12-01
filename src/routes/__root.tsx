@@ -14,6 +14,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { BRAND } from "@/lib/brand";
+import logo from "@/assets/house-of-motorcycle-logo.png";
 
 function NotFoundComponent() {
   return (
@@ -74,13 +76,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "العامرية موتو — نظام الإدارة" },
-      { name: "description", content: "نظام ERP + CRM لمعرض العامرية موتو للموتوسيكلات والسكوترات والتروسيكلات." },
-      { name: "theme-color", content: "#050607" },
+      { title: `${BRAND.nameAr} — نظام الإدارة` },
+      { name: "description", content: BRAND.description },
+      { name: "theme-color", content: "#171717" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "icon", href: logo, type: "image/png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

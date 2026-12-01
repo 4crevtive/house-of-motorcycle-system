@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, Settings2 } from "lucide-react";
@@ -12,12 +13,7 @@ import { errorMessage, usePermissions, useStaffName } from "@/lib/session";
 import { useSettings } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
-  head: () => ({
-    meta: [
-      { title: "إعدادات البيع — العامرية موتو" },
-      { name: "description", content: "الحد الأدنى للعربون ومدة الحجز وحدود الخصم لكل دور." },
-    ],
-  }),
+  head: () => ({ meta: brandPageMeta("إعدادات البيع", "الحد الأدنى للعربون ومدة الحجز وحدود الخصم لكل دور.") }),
   component: SettingsPage,
 });
 

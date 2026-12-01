@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ShieldCheck } from "lucide-react";
@@ -11,7 +12,12 @@ import { ALL_ROLES, ROLE_LABELS, type AppRole } from "@/lib/domain";
 import { errorMessage, usePermissions, useStaff } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
-  head: () => ({ meta: [{ title: "المستخدمون والصلاحيات — العامرية موتو" }] }),
+  head: () => ({
+    meta: brandPageMeta(
+      "المستخدمون والصلاحيات",
+      "إدارة أدوار الموظفين وصلاحياتهم وحالة تفعيل الحساب.",
+    ),
+  }),
   component: UsersPage,
 });
 
@@ -35,23 +41,38 @@ function UsersPage() {
   const toggleRole = useMutation({
     mutationFn: async (v: { userId: string; role: AppRole; on: boolean }) => {
       if (v.on) {
-        const { error } = await supabase.from("user_roles").insert({ user_id: v.userId, role: v.role, assigned_by: perms.me!.id });
+        const { error } = await supabase
+          .from("user_roles")
+          .insert({ user_id: v.userId, role: v.role, assigned_by: perms.me!.id });
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("user_roles").delete().eq("user_id", v.userId).eq("role", v.role);
+        const { error } = await supabase
+          .from("user_roles")
+          .delete()
+          .eq("user_id", v.userId)
+          .eq("role", v.role);
         if (error) throw error;
       }
     },
-    onSuccess: () => { toast.success("تم تحديث الصلاحيات"); qc.invalidateQueries({ queryKey: ["staff"] }); },
+    onSuccess: () => {
+      toast.success("تم تحديث الصلاحيات");
+      qc.invalidateQueries({ queryKey: ["staff"] });
+    },
     onError: (e) => toast.error(errorMessage(e)),
   });
 
   const toggleActive = useMutation({
     mutationFn: async (v: { id: string; is_active: boolean }) => {
-      const { error } = await supabase.from("profiles").update({ is_active: v.is_active }).eq("id", v.id);
+      const { error } = await supabase
+        .from("profiles")
+        .update({ is_active: v.is_active })
+        .eq("id", v.id);
       if (error) throw error;
     },
-    onSuccess: () => { toast.success("تم التحديث"); qc.invalidateQueries({ queryKey: ["staff"] }); },
+    onSuccess: () => {
+      toast.success("تم التحديث");
+      qc.invalidateQueries({ queryKey: ["staff"] });
+    },
     onError: (e) => toast.error(errorMessage(e)),
   });
 
@@ -59,7 +80,11 @@ function UsersPage() {
     <div>
       <PageHeader
         title="المستخدمون والصلاحيات"
-        description={perms.isOwner ? "الموظف ينشئ حسابه من صفحة الدخول، ثم تحدد له الدور هنا." : "عرض فقط — تعديل الصلاحيات للمالك."}
+        description={
+          perms.isOwner
+            ? "حسابات الموظفين تُنشأ من إدارة النظام، ثم تحدد لها الدور والصلاحيات من هنا."
+            : "عرض فقط — تعديل الصلاحيات للمالك."
+        }
       />
       {staff.isLoading ? (
         <Skeleton className="h-72" />
@@ -78,8 +103,14 @@ function UsersPage() {
                 <tr key={s.id} className="border-t align-top">
                   <td className="p-3">
                     <div className="font-medium">{s.full_name || "—"}</div>
-                    <div className="text-xs text-muted-foreground" dir="ltr">{s.email}</div>
-                    {s.roles.length === 0 && <Badge variant="warning" className="mt-1">بانتظار التفعيل</Badge>}
+                    <div className="text-xs text-muted-foreground" dir="ltr">
+                      {s.email}
+                    </div>
+                    {s.roles.length === 0 && (
+                      <Badge variant="warning" className="mt-1">
+                        بانتظار التفعيل
+                      </Badge>
+                    )}
                   </td>
                   <td className="p-3">
                     <div className="flex flex-wrap gap-1.5">
@@ -94,7 +125,12 @@ function UsersPage() {
                             onClick={() => toggleRole.mutate({ userId: s.id, role: r, on: !on })}
                             className="disabled:cursor-not-allowed"
                           >
-                            <Badge variant={on ? "lime" : "muted"} className={on ? "" : "opacity-60 hover:opacity-100"}>{ROLE_LABELS[r]}</Badge>
+                            <Badge
+                              variant={on ? "lime" : "muted"}
+                              className={on ? "" : "opacity-60 hover:opacity-100"}
+                            >
+                              {ROLE_LABELS[r]}
+                            </Badge>
                           </button>
                         );
                       })}
@@ -115,13 +151,21 @@ function UsersPage() {
       )}
 
       <div className="mt-6 panel p-5">
-        <h2 className="mb-3 flex items-center gap-2 font-bold"><ShieldCheck className="h-4 w-4 text-lime" /> حدود كل دور</h2>
+        <h2 className="mb-3 flex items-center gap-2 font-bold">
+          <ShieldCheck className="h-4 w-4 text-lime" /> حدود كل دور
+        </h2>
         <ul className="grid gap-2 text-sm sm:grid-cols-2">
           {ALL_ROLES.map((r) => (
-            <li key={r}><span className="font-medium">{ROLE_LABELS[r]}:</span> <span className="text-muted-foreground">{ROLE_SCOPE[r]}</span></li>
+            <li key={r}>
+              <span className="font-medium">{ROLE_LABELS[r]}:</span>{" "}
+              <span className="text-muted-foreground">{ROLE_SCOPE[r]}</span>
+            </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-muted-foreground">الصلاحيات مطبقة على مستوى قاعدة البيانات نفسها، وليس مجرد إخفاء أزرار. إيقاف الموظف يمنعه فورًا حتى لو كانت جلسته مفتوحة.</p>
+        <p className="mt-3 text-xs text-muted-foreground">
+          الصلاحيات مطبقة على مستوى قاعدة البيانات نفسها، وليس مجرد إخفاء أزرار. إيقاف الموظف يمنعه
+          فورًا حتى لو كانت جلسته مفتوحة.
+        </p>
       </div>
     </div>
   );

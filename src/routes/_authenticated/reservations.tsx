@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -33,12 +34,7 @@ import { useAvailableUnits, useOpenLeadsForCustomer, useSettings, variantLabel }
 
 export const Route = createFileRoute("/_authenticated/reservations")({
   validateSearch: z.object({ id: z.string().optional() }),
-  head: () => ({
-    meta: [
-      { title: "الحجوزات والعربون — العامرية موتو" },
-      { name: "description", content: "حجز الوحدات بالشاسيه وتحصيل العربون ومتابعة انتهاء مدة الحجز." },
-    ],
-  }),
+  head: () => ({ meta: brandPageMeta("الحجوزات والعربون", "حجز الوحدات بالشاسيه وتحصيل العربون ومتابعة انتهاء مدة الحجز.") }),
   component: ReservationsPage,
 });
 

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,7 +14,7 @@ import { errorMessage, usePermissions } from "@/lib/session";
 import { useSuppliers } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/suppliers")({
-  head: () => ({ meta: [{ title: "الموردون — العامرية موتو" }] }),
+  head: () => ({ meta: brandPageMeta("الموردون", "الموردون وبيانات التواصل — يتم إيقاف المورد بدل حذفه.") }),
   component: SuppliersPage,
 });
 

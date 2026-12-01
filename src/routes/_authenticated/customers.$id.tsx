@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -15,7 +16,7 @@ import { CUSTOMER_TYPES, LEAD_SOURCES, formatDate, formatDateTime, formatMoney, 
 import { errorMessage, usePermissions, useStaffName } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/customers/$id")({
-  head: () => ({ meta: [{ title: "ملف العميل 360 — العامرية موتو" }] }),
+  head: () => ({ meta: brandPageMeta("ملف العميل 360", "بيانات العميل ووسائل التواصل والفرص والمبيعات في مكان واحد.") }),
   component: Customer360,
 });
 

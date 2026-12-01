@@ -10,6 +10,7 @@ export type Me = {
   fullName: string;
   isActive: boolean;
   roles: AppRole[];
+  branch: { id: string; name: string; code: string } | null;
 };
 
 export function useMe() {
@@ -21,7 +22,7 @@ export function useMe() {
       const user = auth.user;
       if (!user) return null;
       const [{ data: profile }, { data: roles }] = await Promise.all([
-        supabase.from("profiles").select("full_name, email, is_active").eq("id", user.id).maybeSingle(),
+        supabase.from("profiles").select("full_name, email, is_active, branch_id, branches(id, name, code)").eq("id", user.id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", user.id),
       ]);
       return {
@@ -30,6 +31,9 @@ export function useMe() {
         fullName: profile?.full_name || user.email || "",
         isActive: profile?.is_active ?? true,
         roles: (roles ?? []).map((r) => r.role as AppRole),
+        branch: profile?.branches
+          ? { id: profile.branches.id, name: profile.branches.name, code: profile.branches.code }
+          : null,
       };
     },
   });

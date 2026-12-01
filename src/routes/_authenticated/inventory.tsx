@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -18,7 +19,7 @@ import { useLocations, useSuppliers, useVariants, variantLabel } from "@/lib/que
 
 export const Route = createFileRoute("/_authenticated/inventory")({
   validateSearch: z.object({ unit: z.string().optional() }),
-  head: () => ({ meta: [{ title: "المخزون بالشاسيه — العامرية موتو" }] }),
+  head: () => ({ meta: brandPageMeta("المخزون بالشاسيه", "كل مركبة برقم شاسيه فريد وسجل حركة كامل.") }),
   component: InventoryPage,
 });
 

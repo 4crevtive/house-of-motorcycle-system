@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { CalendarClock } from "lucide-react";
@@ -10,7 +11,7 @@ import { followUpState, formatDateTime, type FollowUpState } from "@/lib/domain"
 import { useStaffName } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/follow-ups")({
-  head: () => ({ meta: [{ title: "المتابعات — العامرية موتو" }] }),
+  head: () => ({ meta: brandPageMeta("المتابعات", "المتابعات المستحقة والمتأخرة والقادمة لفريق المبيعات.") }),
   component: FollowUpsPage,
 });
 

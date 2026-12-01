@@ -1,34 +1,45 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Lock,
+  LogIn,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import logo from "@/assets/amiriya-logo.png.asset.json";
-import cover from "@/assets/amiriya-cover.png.asset.json";
+import { cn } from "@/lib/utils";
+import logo from "@/assets/house-of-motorcycle-logo.png";
+import hero from "@/assets/hero-section.png";
+import { BRAND } from "@/lib/brand";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
-    meta: [
-      { title: "تسجيل الدخول — العامرية موتو" },
-      { name: "description", content: "تسجيل دخول موظفي العامرية موتو إلى نظام الإدارة." },
-      { property: "og:title", content: "تسجيل الدخول — العامرية موتو" },
-      { property: "og:description", content: "تسجيل دخول موظفي العامرية موتو إلى نظام الإدارة." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+    meta: brandPageMeta("تسجيل الدخول", "تسجيل دخول موظفي بيت الموتسيكلات إلى نظام الإدارة.", [
       { name: "robots", content: "noindex" },
-    ],
+    ]),
   }),
   component: AuthPage,
 });
 
+const CTA_CLASS =
+  "web3-cta h-11 w-full rounded-xl text-sm font-semibold text-primary-foreground shadow-[0_18px_44px_-18px_rgba(235,100,8,0.85)] transition-all hover:text-primary-foreground hover:shadow-[0_22px_54px_-16px_rgba(235,100,8,0.95)] active:scale-[0.99]";
+
 function AuthPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
+  const [mode, setMode] = useState<"signin" | "forgot">("signin");
 
   async function onSignIn(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -65,24 +76,6 @@ function AuthPage() {
     navigate({ to: "/dashboard" });
   }
 
-  async function onSignUp(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    setLoading(true);
-    const { error } = await supabase.auth.signUp({
-      email: String(fd.get("email")),
-      password: String(fd.get("password")),
-      options: {
-        emailRedirectTo: window.location.origin + "/dashboard",
-        data: { full_name: String(fd.get("full_name")) },
-      },
-    });
-    setLoading(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success("تم إنشاء الحساب. افتح بريدك لتأكيد الحساب ثم سجل الدخول.");
-    setMode("signin");
-  }
-
   async function onForgot(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -91,80 +84,215 @@ function AuthPage() {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setLoading(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك.");
     setMode("signin");
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="flex items-center justify-center p-6">
-        <div className="w-full max-w-sm">
-          <img src={logo.url} alt="العامرية موتو" className="mx-auto h-28 w-28 rounded-xl object-cover" />
-          <h1 className="mt-4 text-center text-2xl font-bold">نظام إدارة العامرية موتو</h1>
-          <p className="mt-1 text-center text-sm text-muted-foreground">خاص بموظفي المعرض</p>
+    <div className="relative min-h-screen overflow-hidden bg-background">
+      <img
+        src={hero}
+        alt=""
+        aria-hidden
+        className="absolute inset-0 h-full w-full object-cover object-center"
+      />
+      <div className="absolute inset-0 bg-background/45" />
+      <div className="absolute inset-0 bg-gradient-to-b from-background/85 via-background/55 to-background" />
+      <div className="auth-grid absolute inset-0 opacity-60" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(235,100,8,0.22),transparent_55%)]" />
+      <div className="auth-orb -left-24 top-1/4 h-80 w-80 bg-brand/25" />
+      <div className="auth-orb -right-16 bottom-0 h-72 w-72 bg-brand-light/20 [animation-delay:-6s]" />
 
-          <div className="panel mt-8 p-6">
+      <div className="relative z-10 flex min-h-screen items-center justify-center px-4 py-10">
+        <div className="animate-fade-up w-full max-w-md">
+          <header className="mb-6 flex flex-col items-center text-center">
+            <div className="relative">
+              <div className="absolute inset-0 rounded-3xl bg-brand/40 blur-2xl" />
+              <div className="relative flex h-24 w-24 items-center justify-center rounded-3xl border border-white/10 bg-white/[0.05] shadow-[0_20px_60px_-20px_rgba(235,100,8,0.65)] backdrop-blur-xl">
+                <img src={logo} alt={BRAND.nameAr} className="h-20 w-20 object-contain" />
+              </div>
+            </div>
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-[11px] font-medium text-brand-light">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-brand opacity-75 motion-safe:animate-ping" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand" />
+              </span>
+              <Sparkles className="h-3 w-3" />
+              نظام إدارة المعرض · ERP + CRM
+            </span>
+            <h1 className="mt-4 font-display text-3xl font-bold tracking-tight [text-shadow:0_2px_24px_rgba(0,0,0,0.65)]">
+              مرحبًا بك في {BRAND.nameAr}
+            </h1>
+            <p className="mt-2 max-w-sm text-sm text-muted-foreground [text-shadow:0_1px_16px_rgba(0,0,0,0.8)]">
+              سجّل دخولك لمتابعة العملاء والوحدات والمبيعات في مكان واحد.
+            </p>
+          </header>
+
+          <div className="glass-card p-6 sm:p-8">
             {mode === "forgot" ? (
               <form onSubmit={onForgot} className="space-y-4">
-                <h2 className="font-semibold">استعادة كلمة المرور</h2>
-                <Field name="email" label="البريد الإلكتروني" type="email" />
-                <Button className="w-full" disabled={loading}>
-                  {loading && <Loader2 className="animate-spin" />} إرسال الرابط
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-brand/25 bg-brand/10 text-brand-light">
+                  <KeyRound className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold">استعادة كلمة المرور</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    اكتب بريدك الإلكتروني وهنبعتلك رابط لإعادة تعيين كلمة المرور.
+                  </p>
+                </div>
+                <Field
+                  name="email"
+                  label="البريد الإلكتروني"
+                  type="email"
+                  icon={Mail}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  disabled={loading}
+                />
+                <Button type="submit" className={CTA_CLASS} disabled={loading}>
+                  {loading ? <Loader2 className="animate-spin" /> : <Mail />} إرسال رابط الاستعادة
                 </Button>
-                <Button type="button" variant="link" className="w-full" onClick={() => setMode("signin")}>
-                  رجوع لتسجيل الدخول
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full"
+                  onClick={() => setMode("signin")}
+                >
+                  <ArrowRight /> رجوع لتسجيل الدخول
                 </Button>
               </form>
             ) : (
-              <Tabs value={mode} onValueChange={(v) => setMode(v as "signin" | "signup")} dir="rtl">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="signin">تسجيل الدخول</TabsTrigger>
-                  <TabsTrigger value="signup">حساب موظف جديد</TabsTrigger>
-                </TabsList>
-                <TabsContent value="signin">
-                  <form onSubmit={onSignIn} className="mt-4 space-y-4">
-                    <Field name="email" label="البريد الإلكتروني" type="email" />
-                    <Field name="password" label="كلمة المرور" type="password" />
-                    <Button className="w-full" disabled={loading}>
-                      {loading && <Loader2 className="animate-spin" />} دخول
-                    </Button>
-                    <Button type="button" variant="link" className="w-full" onClick={() => setMode("forgot")}>
-                      نسيت كلمة المرور؟
-                    </Button>
-                  </form>
-                </TabsContent>
-                <TabsContent value="signup">
-                  <form onSubmit={onSignUp} className="mt-4 space-y-4">
-                    <Field name="full_name" label="الاسم الكامل" />
-                    <Field name="email" label="البريد الإلكتروني" type="email" />
-                    <Field name="password" label="كلمة المرور" type="password" minLength={8} />
-                    <Button className="w-full" disabled={loading}>
-                      {loading && <Loader2 className="animate-spin" />} إنشاء الحساب
-                    </Button>
-                    <p className="text-xs text-muted-foreground">
-                      بعد التأكيد، يقوم المالك بتحديد دورك وصلاحياتك قبل استخدام النظام.
-                    </p>
-                  </form>
-                </TabsContent>
-              </Tabs>
+              <form onSubmit={onSignIn} className="space-y-4">
+                <div>
+                  <h2 className="text-lg font-bold">تسجيل الدخول</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    استخدم بيانات الحساب التي اعتمدتها إدارة النظام.
+                  </p>
+                </div>
+                <Field
+                  name="email"
+                  label="البريد الإلكتروني"
+                  type="email"
+                  icon={Mail}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  disabled={loading}
+                />
+                <Field
+                  name="password"
+                  label="كلمة المرور"
+                  type="password"
+                  icon={Lock}
+                  placeholder="••••••••"
+                  autoComplete="current-password"
+                  disabled={loading}
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setMode("forgot")}
+                    className="rounded text-xs font-medium text-brand-light transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                  >
+                    نسيت كلمة المرور؟
+                  </button>
+                  <span className="text-[11px] text-muted-foreground">للموظفين المعتمدين فقط</span>
+                </div>
+                <Button type="submit" className={CTA_CLASS} disabled={loading}>
+                  {loading ? <Loader2 className="animate-spin" /> : <LogIn />} دخول آمن
+                </Button>
+                <p className="rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                  حساب الموظف يُنشأ ويُعتمد من إدارة النظام — لا يوجد تسجيل ذاتي من هذه الصفحة.
+                </p>
+              </form>
             )}
+
+            <div className="mt-5 flex items-center justify-center gap-1.5 border-t border-white/[0.06] pt-4 text-[11px] text-muted-foreground">
+              <ShieldCheck className="h-3.5 w-3.5 text-brand-light" />
+              اتصال مشفّر · الصلاحيات محكومة بـ RLS
+            </div>
           </div>
+
+          <p
+            className="mt-5 text-center text-[11px] tracking-[0.18em] text-muted-foreground/60"
+            dir="ltr"
+          >
+            HOUSE OF <span className="text-brand-light">MOTORCYCLE</span>
+          </p>
         </div>
-      </div>
-      <div className="relative hidden lg:block">
-        <img src={cover.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-l from-transparent to-background" />
       </div>
     </div>
   );
 }
 
-function Field({ name, label, type = "text", minLength }: { name: string; label: string; type?: string; minLength?: number }) {
+type FieldProps = {
+  name: string;
+  label: string;
+  type?: string;
+  minLength?: number;
+  placeholder?: string;
+  autoComplete?: string;
+  icon?: LucideIcon;
+  hint?: string;
+  disabled?: boolean;
+};
+
+function Field({
+  name,
+  label,
+  type = "text",
+  minLength,
+  placeholder,
+  autoComplete,
+  icon: Icon,
+  hint,
+  disabled,
+}: FieldProps) {
+  const [reveal, setReveal] = useState(false);
+  const isPassword = type === "password";
+  const isLtr = type === "email" || type === "password";
+
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} type={type} required minLength={minLength} dir={type === "email" || type === "password" ? "ltr" : undefined} />
+      <Label htmlFor={name} className="text-xs font-medium text-foreground/80">
+        {label}
+      </Label>
+      <div className="relative">
+        {Icon && (
+          <Icon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        )}
+        <Input
+          id={name}
+          name={name}
+          type={isPassword && reveal ? "text" : type}
+          required
+          minLength={minLength}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          disabled={disabled}
+          dir={isLtr ? "ltr" : undefined}
+          className={cn(
+            "h-11 rounded-xl border-white/10 bg-black/25 text-sm shadow-none placeholder:text-muted-foreground/60 focus-visible:border-brand/50 focus-visible:ring-2 focus-visible:ring-brand/30",
+            Icon && "pr-10",
+            isPassword && "pl-10",
+          )}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setReveal((v) => !v)}
+            onMouseDown={(e) => e.preventDefault()}
+            aria-label={reveal ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
+            {reveal ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        )}
+      </div>
+      {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
     </div>
   );
 }

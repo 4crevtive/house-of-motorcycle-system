@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Columns3, List, Users, Phone } from "lucide-react";
@@ -13,7 +14,7 @@ import { LEAD_SOURCES, LEAD_STAGES, CUSTOMER_TYPES, formatDateTime, normalizePho
 import { usePermissions, useStaff, useStaffName } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/leads/")({
-  head: () => ({ meta: [{ title: "الفرص والعملاء المحتملون — العامرية موتو" }] }),
+  head: () => ({ meta: brandPageMeta("الفرص والعملاء المحتملون", "فرص البيع ومراحلها والموظف المسؤول عنها.") }),
   component: LeadsPage,
 });
 

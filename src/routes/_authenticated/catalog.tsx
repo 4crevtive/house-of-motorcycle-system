@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -15,7 +16,7 @@ import { errorMessage, usePermissions } from "@/lib/session";
 import { useVariants } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/catalog")({
-  head: () => ({ meta: [{ title: "الكتالوج والأسعار — العامرية موتو" }] }),
+  head: () => ({ meta: brandPageMeta("الكتالوج والأسعار", "الماركات والموديلات والإصدارات وأسعار البيع وحدودها.") }),
   component: CatalogPage,
 });
 
@@ -210,7 +211,7 @@ function CatalogPage() {
                 <FormField label="سعر البيع (ج.م)"><Input name="sale_price" type="number" min={0} dir="ltr" defaultValue={editing.sale_price ?? ""} /></FormField>
                 <FormField label="الحد الأدنى لسعر البيع"><Input name="minimum_sale_price" type="number" min={0} dir="ltr" defaultValue={editing.minimum_sale_price ?? ""} /></FormField>
                 <label className="flex items-center gap-2 text-sm sm:col-span-2">
-                  <input type="checkbox" name="is_active" defaultChecked={editing.is_active} className="accent-[var(--color-lime)]" /> الإصدار نشط
+                  <input type="checkbox" name="is_active" defaultChecked={editing.is_active} className="accent-[var(--brand)]" /> الإصدار نشط
                 </label>
                 <p className="text-xs text-muted-foreground sm:col-span-2">كل تغيير في السعر يُحفظ في سجل الأسعار التاريخي.</p>
               </>
