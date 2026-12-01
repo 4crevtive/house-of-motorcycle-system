@@ -1,13 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { toast } from "sonner";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader, TableShell } from "@/components/app/ui";
+import { CreateUserDialog } from "@/components/app/CreateUserDialog";
 import { ALL_ROLES, ROLE_LABELS, type AppRole } from "@/lib/domain";
 import { errorMessage, usePermissions, useStaff } from "@/lib/session";
 
@@ -37,6 +40,7 @@ function UsersPage() {
   const perms = usePermissions();
   const staff = useStaff();
   const qc = useQueryClient();
+  const [createOpen, setCreateOpen] = useState(false);
 
   const toggleRole = useMutation({
     mutationFn: async (v: { userId: string; role: AppRole; on: boolean }) => {
@@ -81,9 +85,16 @@ function UsersPage() {
       <PageHeader
         title="المستخدمون والصلاحيات"
         description={
-          perms.isOwner
-            ? "حسابات الموظفين تُنشأ من إدارة النظام، ثم تحدد لها الدور والصلاحيات من هنا."
-            : "عرض فقط — تعديل الصلاحيات للمالك."
+          perms.isTopManager
+            ? "أضف حساب موظف جديد مباشرة من هنا، وحدد له الدور والفرع، ثم فعّل أو أوقف حسابه في أي وقت."
+            : "عرض فقط — إضافة الحسابات وتعديل الصلاحيات للمالك أو المدير العام."
+        }
+        actions={
+          perms.isTopManager && (
+            <Button onClick={() => setCreateOpen(true)}>
+              <UserPlus /> إضافة مستخدم
+            </Button>
+          )
         }
       />
       {staff.isLoading ? (
@@ -167,6 +178,8 @@ function UsersPage() {
           فورًا حتى لو كانت جلسته مفتوحة.
         </p>
       </div>
+
+      <CreateUserDialog open={createOpen} onOpenChange={setCreateOpen} />
     </div>
   );
 }
