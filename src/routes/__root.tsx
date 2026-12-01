@@ -19,19 +19,27 @@ import logo from "@/assets/house-of-motorcycle-logo.png";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-primary">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">الصفحة غير موجودة</h2>
-        <p className="mt-2 text-sm text-muted-foreground">الصفحة التي تبحث عنها غير موجودة أو تم نقلها.</p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            العودة للرئيسية
-          </Link>
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(235,100,8,0.18),transparent_60%)]"
+      />
+      <div aria-hidden className="auth-grid pointer-events-none absolute inset-0 opacity-30" />
+      <div className="glass-card animate-fade-up relative w-full max-w-sm p-8 text-center">
+        <img src={logo} alt={BRAND.nameAr} className="mx-auto h-14 w-14 object-contain" />
+        <div className="mt-4 font-display text-6xl font-extrabold text-brand-light [text-shadow:0_0_34px_rgba(235,100,8,0.45)]">
+          404
         </div>
+        <h1 className="mt-2 text-xl font-semibold text-foreground">الصفحة غير موجودة</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          الصفحة التي تبحث عنها غير موجودة أو تم نقلها.
+        </p>
+        <Link
+          to="/"
+          className="web3-cta mt-6 inline-flex h-10 items-center justify-center rounded-xl px-5 text-sm font-semibold text-primary-foreground shadow-[0_16px_38px_-18px_rgba(235,100,8,0.9)]"
+        >
+          العودة للرئيسية
+        </Link>
       </div>
     </div>
   );
@@ -45,23 +53,33 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">تعذر تحميل الصفحة</h1>
-        <p className="mt-2 text-sm text-muted-foreground">حدث خطأ غير متوقع. حاول مرة أخرى أو ارجع للرئيسية.</p>
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(235,100,8,0.18),transparent_60%)]"
+      />
+      <div aria-hidden className="auth-grid pointer-events-none absolute inset-0 opacity-30" />
+      <div className="glass-card relative w-full max-w-md p-8 text-center">
+        <img src={logo} alt={BRAND.nameAr} className="mx-auto h-12 w-12 object-contain" />
+        <h1 className="mt-4 text-xl font-semibold tracking-tight text-foreground">
+          تعذر تحميل الصفحة
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          حدث خطأ غير متوقع. حاول مرة أخرى أو ارجع للرئيسية.
+        </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="web3-cta inline-flex h-10 items-center justify-center rounded-xl px-5 text-sm font-semibold text-primary-foreground shadow-[0_16px_38px_-18px_rgba(235,100,8,0.9)]"
           >
             حاول مرة أخرى
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            className="inline-flex h-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-5 text-sm font-medium text-foreground transition-colors hover:bg-white/[0.08]"
           >
             الرئيسية
           </a>

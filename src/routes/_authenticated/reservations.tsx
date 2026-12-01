@@ -4,15 +4,37 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { CalendarCheck, CalendarPlus, Clock, Loader2, Plus, Receipt, Wallet, XCircle } from "lucide-react";
+import {
+  CalendarCheck,
+  CalendarPlus,
+  Clock,
+  Loader2,
+  Plus,
+  Receipt,
+  Wallet,
+  XCircle,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { EmptyState, FormField, NativeSelect, PageHeader, StatCard, TableShell } from "@/components/app/ui";
+import {
+  EmptyState,
+  FormField,
+  NativeSelect,
+  PageHeader,
+  StatCard,
+  TableShell,
+} from "@/components/app/ui";
 import {
   CustomerPicker,
   PaymentDialog,
@@ -30,15 +52,26 @@ import {
   verifiedDeposit,
 } from "@/lib/domain";
 import { errorMessage, usePermissions, useStaffName } from "@/lib/session";
-import { useAvailableUnits, useOpenLeadsForCustomer, useSettings, variantLabel } from "@/lib/queries";
+import {
+  useAvailableUnits,
+  useOpenLeadsForCustomer,
+  useSettings,
+  variantLabel,
+} from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/reservations")({
   validateSearch: z.object({ id: z.string().optional() }),
-  head: () => ({ meta: brandPageMeta("الحجوزات والعربون", "حجز الوحدات بالشاسيه وتحصيل العربون ومتابعة انتهاء مدة الحجز.") }),
+  head: () => ({
+    meta: brandPageMeta(
+      "الحجوزات والعربون",
+      "حجز الوحدات بالشاسيه وتحصيل العربون ومتابعة انتهاء مدة الحجز.",
+    ),
+  }),
   component: ReservationsPage,
 });
 
-const UNIT_SELECT = "chassis_number, engine_number, product_variants(variant_code, color, sale_price, minimum_sale_price, product_models(name, brands(name)))";
+const UNIT_SELECT =
+  "chassis_number, engine_number, product_variants(variant_code, color, sale_price, minimum_sale_price, product_models(name, brands(name)))";
 
 function useReservations() {
   return useQuery({
@@ -90,7 +123,12 @@ function ReservationsPage() {
       if (status === "active" && !(r.status === "draft" || r.status === "confirmed")) return false;
       if (status && status !== "active" && r.status !== status) return false;
       if (t) {
-        const hay = [r.reservation_number, r.customers?.full_name, r.customers?.customer_code, r.vehicle_units?.chassis_number]
+        const hay = [
+          r.reservation_number,
+          r.customers?.full_name,
+          r.customers?.customer_code,
+          r.vehicle_units?.chassis_number,
+        ]
           .join(" ")
           .toUpperCase();
         if (!hay.includes(t)) return false;
@@ -114,11 +152,23 @@ function ReservationsPage() {
       />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="بانتظار العربون" value={formatNumber(active.filter((r) => r.status === "draft").length)} tone="warning" icon={Clock} />
-        <StatCard label="حجوزات مؤكدة" value={formatNumber(active.filter((r) => r.status === "confirmed").length)} tone="success" icon={CalendarCheck} />
+        <StatCard
+          label="بانتظار العربون"
+          value={formatNumber(active.filter((r) => r.status === "draft").length)}
+          tone="warning"
+          icon={Clock}
+        />
+        <StatCard
+          label="حجوزات مؤكدة"
+          value={formatNumber(active.filter((r) => r.status === "confirmed").length)}
+          tone="success"
+          icon={CalendarCheck}
+        />
         <StatCard
           label="تنتهي خلال 24 ساعة"
-          value={formatNumber(active.filter((r) => new Date(r.expires_at).getTime() - now < 86_400_000).length)}
+          value={formatNumber(
+            active.filter((r) => new Date(r.expires_at).getTime() - now < 86_400_000).length,
+          )}
           tone="destructive"
         />
         <StatCard
@@ -129,13 +179,20 @@ function ReservationsPage() {
         />
       </div>
 
-      <div className="mb-4 grid gap-2 sm:grid-cols-3">
-        <Input placeholder="بحث برقم الحجز أو العميل أو الشاسيه" value={q} onChange={(e) => setQ(e.target.value)} dir="auto" />
+      <div className="filter-bar mb-4 grid gap-2 sm:grid-cols-3">
+        <Input
+          placeholder="بحث برقم الحجز أو العميل أو الشاسيه"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          dir="auto"
+        />
         <NativeSelect value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="active">الحجوزات النشطة</option>
           <option value="">كل الحجوزات</option>
           {Object.entries(RESERVATION_STATUSES).map(([k, v]) => (
-            <option key={k} value={k}>{v.label}</option>
+            <option key={k} value={k}>
+              {v.label}
+            </option>
           ))}
         </NativeSelect>
       </div>
@@ -143,11 +200,15 @@ function ReservationsPage() {
       {reservations.isLoading ? (
         <Skeleton className="h-72" />
       ) : rows.length === 0 ? (
-        <EmptyState icon={CalendarCheck} title="لا توجد حجوزات" text="اختر عميلًا ووحدة متاحة لبدء حجز جديد." />
+        <EmptyState
+          icon={CalendarCheck}
+          title="لا توجد حجوزات"
+          text="اختر عميلًا ووحدة متاحة لبدء حجز جديد."
+        />
       ) : (
         <TableShell>
           <table className="w-full text-sm">
-            <thead className="bg-surface-2/50 text-muted-foreground">
+            <thead className="text-muted-foreground">
               <tr className="text-right">
                 <th className="p-3 font-medium">رقم الحجز</th>
                 <th className="p-3 font-medium">العميل</th>
@@ -163,19 +224,33 @@ function ReservationsPage() {
                 const isActive = r.status === "draft" || r.status === "confirmed";
                 const soon = isActive && new Date(r.expires_at).getTime() - now < 86_400_000;
                 return (
-                  <tr key={r.id} className="cursor-pointer border-t hover:bg-accent/20" onClick={() => navigate({ search: { id: r.id } })}>
-                    <td className="p-3 font-mono text-xs text-lime" dir="ltr">{r.reservation_number}</td>
+                  <tr
+                    key={r.id}
+                    className="cursor-pointer border-t hover:bg-accent/20"
+                    onClick={() => navigate({ search: { id: r.id } })}
+                  >
+                    <td className="p-3 font-mono text-xs text-lime" dir="ltr">
+                      {r.reservation_number}
+                    </td>
                     <td className="p-3">{r.customers?.full_name}</td>
                     <td className="p-3">
                       <div>{variantLabel(r.vehicle_units?.product_variants)}</div>
-                      <div className="font-mono text-[11px] text-muted-foreground" dir="ltr">{r.vehicle_units?.chassis_number}</div>
+                      <div className="font-mono text-[11px] text-muted-foreground" dir="ltr">
+                        {r.vehicle_units?.chassis_number}
+                      </div>
                     </td>
                     <td className="p-3">{formatMoney(r.agreed_price)}</td>
                     <td className="p-3">
                       {formatMoney(verifiedDeposit(r.payments))} / {formatMoney(r.deposit_required)}
                     </td>
-                    <td className="p-3"><ReservationStatusBadge status={r.status} /></td>
-                    <td className={soon ? "p-3 text-xs text-destructive" : "p-3 text-xs text-muted-foreground"}>
+                    <td className="p-3">
+                      <ReservationStatusBadge status={r.status} />
+                    </td>
+                    <td
+                      className={
+                        soon ? "p-3 text-xs text-destructive" : "p-3 text-xs text-muted-foreground"
+                      }
+                    >
                       {isActive ? formatDateTime(r.expires_at) : "—"}
                     </td>
                   </tr>
@@ -186,13 +261,28 @@ function ReservationsPage() {
         </TableShell>
       )}
 
-      <NewReservationDialog open={newOpen} onOpenChange={setNewOpen} onCreated={(rid) => navigate({ search: { id: rid } })} />
-      <ReservationSheet reservation={all.find((r) => r.id === id)} onClose={() => navigate({ search: {} })} />
+      <NewReservationDialog
+        open={newOpen}
+        onOpenChange={setNewOpen}
+        onCreated={(rid) => navigate({ search: { id: rid } })}
+      />
+      <ReservationSheet
+        reservation={all.find((r) => r.id === id)}
+        onClose={() => navigate({ search: {} })}
+      />
     </div>
   );
 }
 
-function NewReservationDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: (id: string) => void }) {
+function NewReservationDialog({
+  open,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onCreated: (id: string) => void;
+}) {
   const settings = settingsFromRows(useSettings().data);
   const units = useAvailableUnits(open);
   const invalidate = useInvalidateSales();
@@ -233,7 +323,8 @@ function NewReservationDialog({ open, onOpenChange, onCreated }: { open: boolean
         <DialogHeader>
           <DialogTitle>حجز وحدة لعميل</DialogTitle>
           <DialogDescription>
-            الحد الأدنى للعربون {formatMoney(settings.deposit_min_amount)} ومدة الحجز {formatNumber(settings.reservation_days)} أيام (قابلة للتعديل من الإعدادات).
+            الحد الأدنى للعربون {formatMoney(settings.deposit_min_amount)} ومدة الحجز{" "}
+            {formatNumber(settings.reservation_days)} أيام (قابلة للتعديل من الإعدادات).
           </DialogDescription>
         </DialogHeader>
         <form
@@ -251,7 +342,9 @@ function NewReservationDialog({ open, onOpenChange, onCreated }: { open: boolean
               <NativeSelect name="lead" defaultValue={leads.data?.[0]?.id ?? ""}>
                 <option value="">بدون</option>
                 {leads.data?.map((l) => (
-                  <option key={l.id} value={l.id}>{l.lead_number}</option>
+                  <option key={l.id} value={l.id}>
+                    {l.lead_number}
+                  </option>
                 ))}
               </NativeSelect>
             </FormField>
@@ -263,10 +356,17 @@ function NewReservationDialog({ open, onOpenChange, onCreated }: { open: boolean
               onChange={(e) => {
                 setUnitId(e.target.value);
                 const u = units.data?.find((x) => x.id === e.target.value);
-                if (u?.product_variants?.sale_price) setPrice(String(u.product_variants.sale_price));
+                if (u?.product_variants?.sale_price)
+                  setPrice(String(u.product_variants.sale_price));
               }}
             >
-              <option value="">{units.isLoading ? "جاري التحميل…" : units.data?.length ? "— اختر الوحدة —" : "لا توجد وحدات متاحة"}</option>
+              <option value="">
+                {units.isLoading
+                  ? "جاري التحميل…"
+                  : units.data?.length
+                    ? "— اختر الوحدة —"
+                    : "لا توجد وحدات متاحة"}
+              </option>
               {units.data?.map((u) => (
                 <option key={u.id} value={u.id}>
                   {variantLabel(u.product_variants)} — {u.chassis_number}
@@ -276,13 +376,29 @@ function NewReservationDialog({ open, onOpenChange, onCreated }: { open: boolean
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="السعر المتفق عليه (ج.م) *">
-              <Input type="number" min={1} value={price} onChange={(e) => setPrice(e.target.value)} required dir="ltr" />
+              <Input
+                type="number"
+                min={1}
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                required
+                dir="ltr"
+              />
               {unit?.product_variants?.sale_price != null && (
-                <p className="text-[11px] text-muted-foreground">سعر القائمة {formatMoney(unit.product_variants.sale_price)}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  سعر القائمة {formatMoney(unit.product_variants.sale_price)}
+                </p>
               )}
             </FormField>
             <FormField label="العربون المطلوب (ج.م) *">
-              <Input name="deposit" type="number" min={settings.deposit_min_amount} defaultValue={settings.deposit_min_amount || undefined} required dir="ltr" />
+              <Input
+                name="deposit"
+                type="number"
+                min={settings.deposit_min_amount}
+                defaultValue={settings.deposit_min_amount || undefined}
+                required
+                dir="ltr"
+              />
             </FormField>
           </div>
           <FormField label="ملاحظات">
@@ -297,7 +413,13 @@ function NewReservationDialog({ open, onOpenChange, onCreated }: { open: boolean
   );
 }
 
-function ReservationSheet({ reservation: r, onClose }: { reservation: ReservationRow | undefined; onClose: () => void }) {
+function ReservationSheet({
+  reservation: r,
+  onClose,
+}: {
+  reservation: ReservationRow | undefined;
+  onClose: () => void;
+}) {
   const perms = usePermissions();
   const staffName = useStaffName();
   const invalidate = useInvalidateSales();
@@ -307,7 +429,10 @@ function ReservationSheet({ reservation: r, onClose }: { reservation: Reservatio
   const [days, setDays] = useState("2");
   const extend = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("extend_reservation", { p_reservation_id: r!.id, p_days: Number(days) });
+      const { error } = await supabase.rpc("extend_reservation", {
+        p_reservation_id: r!.id,
+        p_days: Number(days),
+      });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -319,28 +444,42 @@ function ReservationSheet({ reservation: r, onClose }: { reservation: Reservatio
   if (!r) return null;
   const isActive = r.status === "draft" || r.status === "confirmed";
   const verified = verifiedDeposit(r.payments);
-  const pending = r.payments.filter((p) => p.status === "pending_verification").reduce((s, p) => s + Number(p.amount), 0);
-  const canCancel = isActive && (perms.isManager || (perms.isCrmUser && r.created_by === perms.me?.id));
+  const pending = r.payments
+    .filter((p) => p.status === "pending_verification")
+    .reduce((s, p) => s + Number(p.amount), 0);
+  const canCancel =
+    isActive && (perms.isManager || (perms.isCrmUser && r.created_by === perms.me?.id));
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="left" className="w-full overflow-y-auto sm:max-w-xl" dir="rtl">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-3">
-            <span className="font-mono text-lime" dir="ltr">{r.reservation_number}</span>
+            <span className="font-mono text-lime" dir="ltr">
+              {r.reservation_number}
+            </span>
             <ReservationStatusBadge status={r.status} />
           </SheetTitle>
         </SheetHeader>
         <div className="space-y-6 px-4 pb-8">
           <div className="panel p-4">
             <Row label="العميل">
-              <Link to="/customers/$id" params={{ id: r.customer_id }} className="text-lime hover:underline">
+              <Link
+                to="/customers/$id"
+                params={{ id: r.customer_id }}
+                className="text-lime hover:underline"
+              >
                 {r.customers?.full_name}
               </Link>
             </Row>
             {r.leads && (
               <Row label="الفرصة">
-                <Link to="/leads/$id" params={{ id: r.leads.id }} className="text-lime hover:underline" dir="ltr">
+                <Link
+                  to="/leads/$id"
+                  params={{ id: r.leads.id }}
+                  className="text-lime hover:underline"
+                  dir="ltr"
+                >
                   {r.leads.lead_number}
                 </Link>
               </Row>
@@ -356,7 +495,9 @@ function ReservationSheet({ reservation: r, onClose }: { reservation: Reservatio
             <Row label="عربون مراجَع">{formatMoney(verified)}</Row>
             {pending > 0 && <Row label="بانتظار المراجعة">{formatMoney(pending)}</Row>}
             <Row label="ينتهي">{formatDateTime(r.expires_at)}</Row>
-            <Row label="أنشأه">{staffName(r.created_by)} — {formatDateTime(r.created_at)}</Row>
+            <Row label="أنشأه">
+              {staffName(r.created_by)} — {formatDateTime(r.created_at)}
+            </Row>
             {r.cancel_reason && <Row label="سبب الإلغاء">{r.cancel_reason}</Row>}
             {r.notes && <Row label="ملاحظات">{r.notes}</Row>}
           </div>
@@ -369,7 +510,10 @@ function ReservationSheet({ reservation: r, onClose }: { reservation: Reservatio
                 </Button>
               )}
               {r.status === "confirmed" && perms.isCrmUser && (
-                <Button variant="secondary" onClick={() => navigate({ to: "/sales", search: { from: r.id } })}>
+                <Button
+                  variant="secondary"
+                  onClick={() => navigate({ to: "/sales", search: { from: r.id } })}
+                >
                   <Receipt /> تحويل لفاتورة
                 </Button>
               )}
@@ -384,7 +528,14 @@ function ReservationSheet({ reservation: r, onClose }: { reservation: Reservatio
           {isActive && perms.isManager && (
             <div className="flex items-end gap-2">
               <FormField label="تمديد بعدد أيام" className="w-32">
-                <Input type="number" min={1} max={60} value={days} onChange={(e) => setDays(e.target.value)} dir="ltr" />
+                <Input
+                  type="number"
+                  min={1}
+                  max={60}
+                  value={days}
+                  onChange={(e) => setDays(e.target.value)}
+                  dir="ltr"
+                />
               </FormField>
               <Button variant="outline" onClick={() => extend.mutate()} disabled={extend.isPending}>
                 <CalendarPlus /> تمديد
@@ -412,7 +563,10 @@ function ReservationSheet({ reservation: r, onClose }: { reservation: Reservatio
           description="الوحدة ترجع متاحة للبيع. رد العربون يتم من الحسابات."
           confirmLabel="إلغاء الحجز"
           onConfirm={async (reason) => {
-            const { error } = await supabase.rpc("cancel_reservation", { p_reservation_id: r.id, p_reason: reason });
+            const { error } = await supabase.rpc("cancel_reservation", {
+              p_reservation_id: r.id,
+              p_reason: reason,
+            });
             if (error) throw error;
             toast.success("تم إلغاء الحجز");
             invalidate();

@@ -91,7 +91,7 @@ function UsersPage() {
       ) : (
         <TableShell>
           <table className="w-full text-sm">
-            <thead className="bg-surface-2/50 text-muted-foreground">
+            <thead className="text-muted-foreground">
               <tr className="text-right">
                 <th className="p-3 font-medium">الموظف</th>
                 <th className="p-3 font-medium">الأدوار</th>

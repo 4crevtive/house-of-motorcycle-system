@@ -11,7 +11,9 @@ import { followUpState, formatDateTime, type FollowUpState } from "@/lib/domain"
 import { useStaffName } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/follow-ups")({
-  head: () => ({ meta: brandPageMeta("المتابعات", "المتابعات المستحقة والمتأخرة والقادمة لفريق المبيعات.") }),
+  head: () => ({
+    meta: brandPageMeta("المتابعات", "المتابعات المستحقة والمتأخرة والقادمة لفريق المبيعات."),
+  }),
   component: FollowUpsPage,
 });
 
@@ -30,7 +32,9 @@ function FollowUpsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("follow_ups")
-        .select("id, due_at, status, notes, assigned_to, lead_id, leads(stage, lead_number), customers(full_name, customer_contacts(contact_value))")
+        .select(
+          "id, due_at, status, notes, assigned_to, lead_id, leads(stage, lead_number), customers(full_name, customer_contacts(contact_value))",
+        )
         .eq("status", "pending")
         .order("due_at")
         .limit(1000);
@@ -49,14 +53,21 @@ function FollowUpsPage() {
     return c;
   }, [q.data]);
 
-  const rows = (q.data ?? []).filter((f) => tab === "all" || followUpState(f.due_at, f.status) === tab);
+  const rows = (q.data ?? []).filter(
+    (f) => tab === "all" || followUpState(f.due_at, f.status) === tab,
+  );
 
   return (
     <div>
       <PageHeader title="المتابعات" description="المتابعات المفتوحة مرتبة بالموعد" />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="filter-bar mb-4 flex flex-wrap gap-2">
         {TABS.map((t) => (
-          <Button key={t.key} size="sm" variant={tab === t.key ? "default" : "secondary"} onClick={() => setTab(t.key)}>
+          <Button
+            key={t.key}
+            size="sm"
+            variant={tab === t.key ? "default" : "secondary"}
+            onClick={() => setTab(t.key)}
+          >
             {t.label} <span className="ltr-nums opacity-70">({counts[t.key]})</span>
           </Button>
         ))}
@@ -68,7 +79,7 @@ function FollowUpsPage() {
       ) : (
         <TableShell>
           <table className="w-full text-sm">
-            <thead className="bg-surface-2/50 text-muted-foreground">
+            <thead className="text-muted-foreground">
               <tr className="text-right">
                 <th className="p-3 font-medium">التنبيه</th>
                 <th className="p-3 font-medium">العميل</th>
@@ -81,12 +92,18 @@ function FollowUpsPage() {
             </thead>
             <tbody>
               {rows.map((f) => (
-                <tr key={f.id} className="border-t hover:bg-accent/20">
-                  <td className="p-3"><FollowUpBadge dueAt={f.due_at} status={f.status} /></td>
-                  <td className="p-3 font-medium">
-                    <Link to="/leads/$id" params={{ id: f.lead_id }} className="hover:text-lime">{f.customers?.full_name}</Link>
+                <tr key={f.id} className="border-t">
+                  <td className="p-3">
+                    <FollowUpBadge dueAt={f.due_at} status={f.status} />
                   </td>
-                  <td className="p-3 ltr-nums">{f.customers?.customer_contacts?.[0]?.contact_value}</td>
+                  <td className="p-3 font-medium">
+                    <Link to="/leads/$id" params={{ id: f.lead_id }} className="hover:text-lime">
+                      {f.customers?.full_name}
+                    </Link>
+                  </td>
+                  <td className="p-3 ltr-nums">
+                    {f.customers?.customer_contacts?.[0]?.contact_value}
+                  </td>
                   <td className="p-3">{f.leads && <StageBadge stage={f.leads.stage} />}</td>
                   <td className="p-3 text-xs">{formatDateTime(f.due_at)}</td>
                   <td className="p-3">{staffName(f.assigned_to)}</td>

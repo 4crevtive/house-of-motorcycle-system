@@ -10,7 +10,13 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { EmptyState, FormField, PageHeader, StatCard, TableShell } from "@/components/app/ui";
 import { formatNumber } from "@/lib/domain";
 import { errorMessage, usePermissions } from "@/lib/session";
@@ -51,7 +57,10 @@ function useBranches() {
     queryKey: ["branches"],
     queryFn: async () => {
       const [branches, profiles, units] = await Promise.all([
-        supabase.from("branches").select("id, code, name, address, phone, is_active, created_at").order("code"),
+        supabase
+          .from("branches")
+          .select("id, code, name, address, phone, is_active, created_at")
+          .order("code"),
         supabase.from("profiles").select("id, branch_id"),
         supabase.from("vehicle_units").select("id, branch_id"),
       ]);
@@ -103,7 +112,10 @@ function BranchesPage() {
 
   const toggle = useMutation({
     mutationFn: async (v: { id: string; is_active: boolean }) => {
-      const { error } = await supabase.from("branches").update({ is_active: v.is_active }).eq("id", v.id);
+      const { error } = await supabase
+        .from("branches")
+        .update({ is_active: v.is_active })
+        .eq("id", v.id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -124,25 +136,37 @@ function BranchesPage() {
             ? `فرعك الحالي: ${perms.me.branch.name} (${perms.me.branch.code})`
             : "هيكل الفروع والموظفون والوحدات المرتبطة بكل فرع"
         }
-        actions={perms.isTopManager && (
-          <Button onClick={() => setOpen(true)}>
-            <Plus /> فرع جديد
-          </Button>
-        )}
+        actions={
+          perms.isTopManager && (
+            <Button onClick={() => setOpen(true)}>
+              <Plus /> فرع جديد
+            </Button>
+          )
+        }
       />
 
       <Alert className="mb-6 border-lime/30 bg-lime/5">
         <Info className="h-4 w-4 text-lime" />
         <AlertTitle>الواجهة جاهزة — تفعيل تعدد الفروع لم يتم بعد</AlertTitle>
         <AlertDescription>
-          الفروع مسجّلة هنا، وكل موظف ووحدة مرتبط بفرعه. لكن تغيير الفرع النشط داخل النظام وتحويل المستندات
-          والمبيعات بين الفروع غير مفعّل حاليًا. كل العمليات تُسجَّل على الفرع الرئيسي لحين اعتماد الإدارة.
+          الفروع مسجّلة هنا، وكل موظف ووحدة مرتبط بفرعه. لكن تغيير الفرع النشط داخل النظام وتحويل
+          المستندات والمبيعات بين الفروع غير مفعّل حاليًا. كل العمليات تُسجَّل على الفرع الرئيسي لحين
+          اعتماد الإدارة.
         </AlertDescription>
       </Alert>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="إجمالي الفروع" value={formatNumber(rows.length)} icon={Building2} tone="lime" />
-        <StatCard label="فروع نشطة" value={formatNumber(rows.filter((b) => b.is_active).length)} tone="success" />
+        <StatCard
+          label="إجمالي الفروع"
+          value={formatNumber(rows.length)}
+          icon={Building2}
+          tone="lime"
+        />
+        <StatCard
+          label="فروع نشطة"
+          value={formatNumber(rows.filter((b) => b.is_active).length)}
+          tone="success"
+        />
         <StatCard label="الموظفون" value={formatNumber(data.data?.totalStaff ?? 0)} />
         <StatCard label="الوحدات المسجلة" value={formatNumber(data.data?.totalUnits ?? 0)} />
       </div>
@@ -150,11 +174,15 @@ function BranchesPage() {
       {data.isLoading ? (
         <div className="panel p-6 text-sm text-muted-foreground">جارٍ تحميل الفروع…</div>
       ) : rows.length === 0 ? (
-        <EmptyState icon={Building2} title="لا توجد فروع" text="أضف أول فرع ليبدأ ربط الموظفين والوحدات به." />
+        <EmptyState
+          icon={Building2}
+          title="لا توجد فروع"
+          text="أضف أول فرع ليبدأ ربط الموظفين والوحدات به."
+        />
       ) : (
         <TableShell>
           <table className="w-full text-sm">
-            <thead className="bg-surface-2/50 text-muted-foreground">
+            <thead className="text-muted-foreground">
               <tr className="text-right">
                 <th className="p-3 font-medium">الفرع</th>
                 <th className="p-3 font-medium">الكود</th>
@@ -190,7 +218,9 @@ function BranchesPage() {
                         aria-label={`تفعيل ${b.name}`}
                       />
                     ) : (
-                      <Badge variant={b.is_active ? "success" : "muted"}>{b.is_active ? "نشط" : "موقوف"}</Badge>
+                      <Badge variant={b.is_active ? "success" : "muted"}>
+                        {b.is_active ? "نشط" : "موقوف"}
+                      </Badge>
                     )}
                   </td>
                 </tr>
@@ -201,15 +231,17 @@ function BranchesPage() {
       )}
 
       <p className="mt-4 text-xs text-muted-foreground">
-        إضافة فرع جديد لا تنقله للعمل تلقائيًا: ربط الموظفين والفواتير والخزائن بالفرع الجديد خطوة منفصلة بعد
-        اعتماد الإدارة. الفروع تُدار من حساب المالك أو المدير العام فقط.
+        إضافة فرع جديد لا تنقله للعمل تلقائيًا: ربط الموظفين والفواتير والخزائن بالفرع الجديد خطوة
+        منفصلة بعد اعتماد الإدارة. الفروع تُدار من حساب المالك أو المدير العام فقط.
       </p>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent dir="rtl" className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>فرع جديد</DialogTitle>
-            <DialogDescription>الكود يُستخدم داخليًا (مثال: MAIN أو ALX) ولا يمكن تكراره.</DialogDescription>
+            <DialogDescription>
+              الكود يُستخدم داخليًا (مثال: MAIN أو ALX) ولا يمكن تكراره.
+            </DialogDescription>
           </DialogHeader>
           <form
             className="grid gap-4 sm:grid-cols-2"

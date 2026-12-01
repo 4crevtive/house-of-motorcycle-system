@@ -4,16 +4,39 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertTriangle, BadgeCheck, Loader2, PackageCheck, Plus, Receipt, Trash2, Wallet, XCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  BadgeCheck,
+  Loader2,
+  PackageCheck,
+  Plus,
+  Receipt,
+  Trash2,
+  Wallet,
+  XCircle,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { EmptyState, FormField, NativeSelect, PageHeader, StatCard, TableShell } from "@/components/app/ui";
+import {
+  EmptyState,
+  FormField,
+  NativeSelect,
+  PageHeader,
+  StatCard,
+  TableShell,
+} from "@/components/app/ui";
 import {
   CustomerPicker,
   DeliveryStatusBadge,
@@ -39,15 +62,26 @@ import {
   type InvoiceLineInput,
 } from "@/lib/domain";
 import { errorMessage, usePermissions, useStaffName } from "@/lib/session";
-import { useAvailableUnits, useOpenLeadsForCustomer, useSettings, variantLabel } from "@/lib/queries";
+import {
+  useAvailableUnits,
+  useOpenLeadsForCustomer,
+  useSettings,
+  variantLabel,
+} from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/sales")({
   validateSearch: z.object({ id: z.string().optional(), from: z.string().optional() }),
-  head: () => ({ meta: brandPageMeta("المبيعات والفواتير", "فواتير البيع بالشاسيه مع حدود الخصم والموافقات والتحصيل والتسليم.") }),
+  head: () => ({
+    meta: brandPageMeta(
+      "المبيعات والفواتير",
+      "فواتير البيع بالشاسيه مع حدود الخصم والموافقات والتحصيل والتسليم.",
+    ),
+  }),
   component: SalesPage,
 });
 
-const UNIT_SELECT = "chassis_number, engine_number, product_variants(variant_code, color, product_models(name, brands(name)))";
+const UNIT_SELECT =
+  "chassis_number, engine_number, product_variants(variant_code, color, product_models(name, brands(name)))";
 
 function useInvoices() {
   return useQuery({
@@ -69,7 +103,8 @@ function useInvoices() {
 }
 type InvoiceRow = NonNullable<ReturnType<typeof useInvoices>["data"]>[number];
 
-const balanceOf = (i: InvoiceRow) => (i.status === "cancelled" ? 0 : invoiceBalance(i.total, i.deposit_applied, i.payments));
+const balanceOf = (i: InvoiceRow) =>
+  i.status === "cancelled" ? 0 : invoiceBalance(i.total, i.deposit_applied, i.payments);
 
 function useInvalidateSales() {
   const qc = useQueryClient();
@@ -99,7 +134,9 @@ function SalesPage() {
   const monthStart = new Date();
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
-  const approvedThisMonth = all.filter((i) => i.status === "approved" && i.approved_at && new Date(i.approved_at) >= monthStart);
+  const approvedThisMonth = all.filter(
+    (i) => i.status === "approved" && i.approved_at && new Date(i.approved_at) >= monthStart,
+  );
 
   const rows = useMemo(() => {
     const t = q.trim().toUpperCase();
@@ -110,7 +147,12 @@ function SalesPage() {
         if (balanceOf(i) <= 0) return false;
       } else if (status && i.status !== status) return false;
       if (t) {
-        const hay = [i.invoice_number, i.customers?.full_name, i.customers?.customer_code, ...i.sales_invoice_lines.map((l) => l.vehicle_units?.chassis_number)]
+        const hay = [
+          i.invoice_number,
+          i.customers?.full_name,
+          i.customers?.customer_code,
+          ...i.sales_invoice_lines.map((l) => l.vehicle_units?.chassis_number),
+        ]
           .join(" ")
           .toUpperCase();
         if (!hay.includes(t)) return false;
@@ -134,18 +176,47 @@ function SalesPage() {
       />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="مبيعات معتمدة هذا الشهر" value={formatMoney(approvedThisMonth.reduce((s, i) => s + Number(i.total), 0))} tone="lime" icon={BadgeCheck} hint={`${formatNumber(approvedThisMonth.length)} فاتورة`} />
-        <StatCard label="بانتظار موافقة الخصم" value={formatNumber(all.filter((i) => i.status === "pending_approval").length)} tone="warning" icon={AlertTriangle} />
-        <StatCard label="متبقي على العملاء" value={formatMoney(all.reduce((s, i) => s + Math.max(balanceOf(i), 0), 0))} tone="destructive" icon={Wallet} />
-        <StatCard label="بانتظار التسليم" value={formatNumber(all.filter((i) => i.status === "approved" && i.delivery_status === "pending").length)} icon={PackageCheck} />
+        <StatCard
+          label="مبيعات معتمدة هذا الشهر"
+          value={formatMoney(approvedThisMonth.reduce((s, i) => s + Number(i.total), 0))}
+          tone="lime"
+          icon={BadgeCheck}
+          hint={`${formatNumber(approvedThisMonth.length)} فاتورة`}
+        />
+        <StatCard
+          label="بانتظار موافقة الخصم"
+          value={formatNumber(all.filter((i) => i.status === "pending_approval").length)}
+          tone="warning"
+          icon={AlertTriangle}
+        />
+        <StatCard
+          label="متبقي على العملاء"
+          value={formatMoney(all.reduce((s, i) => s + Math.max(balanceOf(i), 0), 0))}
+          tone="destructive"
+          icon={Wallet}
+        />
+        <StatCard
+          label="بانتظار التسليم"
+          value={formatNumber(
+            all.filter((i) => i.status === "approved" && i.delivery_status === "pending").length,
+          )}
+          icon={PackageCheck}
+        />
       </div>
 
-      <div className="mb-4 grid gap-2 sm:grid-cols-3">
-        <Input placeholder="بحث برقم الفاتورة أو العميل أو الشاسيه" value={q} onChange={(e) => setQ(e.target.value)} dir="auto" />
+      <div className="filter-bar mb-4 grid gap-2 sm:grid-cols-3">
+        <Input
+          placeholder="بحث برقم الفاتورة أو العميل أو الشاسيه"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          dir="auto"
+        />
         <NativeSelect value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">كل الفواتير</option>
           {Object.entries(INVOICE_STATUSES).map(([k, v]) => (
-            <option key={k} value={k}>{v.label}</option>
+            <option key={k} value={k}>
+              {v.label}
+            </option>
           ))}
           <option value="has_balance">عليها متبقي</option>
           <option value="awaiting_delivery">بانتظار التسليم</option>
@@ -155,11 +226,15 @@ function SalesPage() {
       {invoices.isLoading ? (
         <Skeleton className="h-72" />
       ) : rows.length === 0 ? (
-        <EmptyState icon={Receipt} title="لا توجد فواتير" text="أنشئ فاتورة من حجز مؤكد أو مباشرة لوحدة متاحة." />
+        <EmptyState
+          icon={Receipt}
+          title="لا توجد فواتير"
+          text="أنشئ فاتورة من حجز مؤكد أو مباشرة لوحدة متاحة."
+        />
       ) : (
         <TableShell>
           <table className="w-full text-sm">
-            <thead className="bg-surface-2/50 text-muted-foreground">
+            <thead className="text-muted-foreground">
               <tr className="text-right">
                 <th className="p-3 font-medium">الفاتورة</th>
                 <th className="p-3 font-medium">العميل</th>
@@ -172,10 +247,18 @@ function SalesPage() {
             </thead>
             <tbody>
               {rows.map((i) => (
-                <tr key={i.id} className="cursor-pointer border-t hover:bg-accent/20" onClick={() => navigate({ search: { id: i.id } })}>
+                <tr
+                  key={i.id}
+                  className="cursor-pointer border-t hover:bg-accent/20"
+                  onClick={() => navigate({ search: { id: i.id } })}
+                >
                   <td className="p-3">
-                    <div className="font-mono text-xs text-lime" dir="ltr">{i.invoice_number}</div>
-                    <div className="text-[11px] text-muted-foreground">{formatDateTime(i.created_at)}</div>
+                    <div className="font-mono text-xs text-lime" dir="ltr">
+                      {i.invoice_number}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {formatDateTime(i.created_at)}
+                    </div>
                   </td>
                   <td className="p-3">{i.customers?.full_name}</td>
                   <td className="p-3">
@@ -187,11 +270,25 @@ function SalesPage() {
                   </td>
                   <td className="p-3">
                     {formatMoney(i.total)}
-                    <div className="text-[11px] text-muted-foreground">{SALE_PAYMENT_TYPES[i.payment_type]}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {SALE_PAYMENT_TYPES[i.payment_type]}
+                    </div>
                   </td>
-                  <td className={balanceOf(i) > 0 ? "p-3 font-medium text-destructive" : "p-3 text-muted-foreground"}>{formatMoney(balanceOf(i))}</td>
-                  <td className="p-3"><InvoiceStatusBadge status={i.status} /></td>
-                  <td className="p-3">{i.status !== "cancelled" && <DeliveryStatusBadge status={i.delivery_status} />}</td>
+                  <td
+                    className={
+                      balanceOf(i) > 0
+                        ? "p-3 font-medium text-destructive"
+                        : "p-3 text-muted-foreground"
+                    }
+                  >
+                    {formatMoney(balanceOf(i))}
+                  </td>
+                  <td className="p-3">
+                    <InvoiceStatusBadge status={i.status} />
+                  </td>
+                  <td className="p-3">
+                    {i.status !== "cancelled" && <DeliveryStatusBadge status={i.delivery_status} />}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -208,12 +305,22 @@ function SalesPage() {
         }}
         onCreated={(iid) => navigate({ search: { id: iid } })}
       />
-      <InvoiceSheet invoice={all.find((i) => i.id === id)} onClose={() => navigate({ search: {} })} />
+      <InvoiceSheet
+        invoice={all.find((i) => i.id === id)}
+        onClose={() => navigate({ search: {} })}
+      />
     </div>
   );
 }
 
-type Line = { unitId: string; label: string; chassis: string; listPrice: number | null; minimumPrice: number | null; price: string };
+type Line = {
+  unitId: string;
+  label: string;
+  chassis: string;
+  listPrice: number | null;
+  minimumPrice: number | null;
+  price: string;
+};
 
 function useConfirmedReservations(enabled: boolean) {
   return useQuery({
@@ -292,11 +399,16 @@ function NewInvoiceDialog({
   }
 
   useEffect(() => {
-    if (open && fromReservation && reservations.data && reservationId !== fromReservation) applyReservation(fromReservation);
+    if (open && fromReservation && reservations.data && reservationId !== fromReservation)
+      applyReservation(fromReservation);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, fromReservation, reservations.data]);
 
-  const inputs: InvoiceLineInput[] = lines.map((l) => ({ listPrice: l.listPrice, minimumPrice: l.minimumPrice, unitPrice: Number(l.price || 0) }));
+  const inputs: InvoiceLineInput[] = lines.map((l) => ({
+    listPrice: l.listPrice,
+    minimumPrice: l.minimumPrice,
+    unitPrice: Number(l.price || 0),
+  }));
   const totals = invoiceTotals(inputs);
   const approval = invoiceApproval(perms.roles, settings, inputs);
   const deposit = reservation ? verifiedDeposit(reservation.payments) : 0;
@@ -318,7 +430,11 @@ function NewInvoiceDialog({
       return data;
     },
     onSuccess: (iid) => {
-      toast.success(approval.needsApproval ? "تم إنشاء الفاتورة — بانتظار موافقة المدير على الخصم" : "تم إنشاء الفاتورة واعتمادها");
+      toast.success(
+        approval.needsApproval
+          ? "تم إنشاء الفاتورة — بانتظار موافقة المدير على الخصم"
+          : "تم إنشاء الفاتورة واعتمادها",
+      );
       invalidate();
       reset();
       onOpenChange(false);
@@ -339,7 +455,8 @@ function NewInvoiceDialog({
         <DialogHeader>
           <DialogTitle>فاتورة بيع جديدة</DialogTitle>
           <DialogDescription>
-            حد الخصم المسموح لك بدون موافقة: {perms.isTopManager ? "بدون حد." : <DiscountLimitText />}
+            حد الخصم المسموح لك بدون موافقة:{" "}
+            {perms.isTopManager ? "بدون حد." : <DiscountLimitText />}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -351,11 +468,15 @@ function NewInvoiceDialog({
         >
           {(reservations.data?.length ?? 0) > 0 && (
             <FormField label="من حجز مؤكد (يُخصم العربون مرة واحدة)">
-              <NativeSelect value={reservationId} onChange={(e) => applyReservation(e.target.value)}>
+              <NativeSelect
+                value={reservationId}
+                onChange={(e) => applyReservation(e.target.value)}
+              >
                 <option value="">بيع مباشر بدون حجز</option>
                 {reservations.data?.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.reservation_number} — {r.customers?.full_name} — {r.vehicle_units?.chassis_number}
+                    {r.reservation_number} — {r.customers?.full_name} —{" "}
+                    {r.vehicle_units?.chassis_number}
                   </option>
                 ))}
               </NativeSelect>
@@ -378,7 +499,9 @@ function NewInvoiceDialog({
               <NativeSelect value={leadId} onChange={(e) => setLeadId(e.target.value)}>
                 <option value="">بدون</option>
                 {leads.data?.map((l) => (
-                  <option key={l.id} value={l.id}>{l.lead_number}</option>
+                  <option key={l.id} value={l.id}>
+                    {l.lead_number}
+                  </option>
                 ))}
               </NativeSelect>
             </FormField>
@@ -389,10 +512,15 @@ function NewInvoiceDialog({
             {lines.map((l, idx) => {
               const below = l.minimumPrice !== null && Number(l.price || 0) < l.minimumPrice;
               return (
-                <div key={l.unitId} className="grid items-end gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_10rem_auto]">
+                <div
+                  key={l.unitId}
+                  className="grid items-end gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_10rem_auto]"
+                >
                   <div>
                     <div className="text-sm">{l.label}</div>
-                    <div className="font-mono text-[11px] text-muted-foreground" dir="ltr">{l.chassis}</div>
+                    <div className="font-mono text-[11px] text-muted-foreground" dir="ltr">
+                      {l.chassis}
+                    </div>
                     <div className="text-[11px] text-muted-foreground">
                       سعر القائمة {formatMoney(l.listPrice)}
                       {l.minimumPrice !== null && ` • الحد الأدنى ${formatMoney(l.minimumPrice)}`}
@@ -406,11 +534,21 @@ function NewInvoiceDialog({
                       required
                       dir="ltr"
                       className={below ? "border-destructive" : undefined}
-                      onChange={(e) => setLines((ls) => ls.map((x, i) => (i === idx ? { ...x, price: e.target.value } : x)))}
+                      onChange={(e) =>
+                        setLines((ls) =>
+                          ls.map((x, i) => (i === idx ? { ...x, price: e.target.value } : x)),
+                        )
+                      }
                     />
                   </FormField>
                   {!(reservation && reservation.vehicle_unit_id === l.unitId) && (
-                    <Button type="button" variant="ghost" size="icon" onClick={() => setLines((ls) => ls.filter((_, i) => i !== idx))} aria-label="حذف">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setLines((ls) => ls.filter((_, i) => i !== idx))}
+                      aria-label="حذف"
+                    >
                       <Trash2 />
                     </Button>
                   )}
@@ -436,7 +574,9 @@ function NewInvoiceDialog({
                 ]);
               }}
             >
-              <option value="">{pickable.length ? "+ إضافة وحدة متاحة" : "لا توجد وحدات متاحة أخرى"}</option>
+              <option value="">
+                {pickable.length ? "+ إضافة وحدة متاحة" : "لا توجد وحدات متاحة أخرى"}
+              </option>
               {pickable.map((u) => (
                 <option key={u.id} value={u.id}>
                   {variantLabel(u.product_variants)} — {u.chassis_number}
@@ -449,7 +589,9 @@ function NewInvoiceDialog({
             <FormField label="نوع الدفع">
               <NativeSelect value={paymentType} onChange={(e) => setPaymentType(e.target.value)}>
                 {Object.entries(SALE_PAYMENT_TYPES).map(([k, v]) => (
-                  <option key={k} value={k}>{v}</option>
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
                 ))}
               </NativeSelect>
             </FormField>
@@ -471,14 +613,22 @@ function NewInvoiceDialog({
           {approval.needsApproval && (
             <div className="space-y-2 rounded-lg border border-warning/50 bg-warning/10 p-3">
               <div className="flex items-center gap-2 text-sm font-medium text-warning">
-                <AlertTriangle className="h-4 w-4" /> {approval.reason} — الفاتورة ستنتظر موافقة المدير
+                <AlertTriangle className="h-4 w-4" /> {approval.reason} — الفاتورة ستنتظر موافقة
+                المدير
               </div>
-              <Textarea value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} placeholder="سبب الخصم (مطلوب)" required rows={2} />
+              <Textarea
+                value={discountReason}
+                onChange={(e) => setDiscountReason(e.target.value)}
+                placeholder="سبب الخصم (مطلوب)"
+                required
+                rows={2}
+              />
             </div>
           )}
 
           <Button disabled={m.isPending || !customerId || lines.length === 0}>
-            {m.isPending && <Loader2 className="animate-spin" />} {approval.needsApproval ? "إرسال للموافقة" : "إنشاء واعتماد الفاتورة"}
+            {m.isPending && <Loader2 className="animate-spin" />}{" "}
+            {approval.needsApproval ? "إرسال للموافقة" : "إنشاء واعتماد الفاتورة"}
           </Button>
         </form>
       </DialogContent>
@@ -493,7 +643,13 @@ function DiscountLimitText() {
   return <span>{limit}% من سعر القائمة، ولا يقل السعر عن الحد الأدنى للموديل.</span>;
 }
 
-function InvoiceSheet({ invoice: i, onClose }: { invoice: InvoiceRow | undefined; onClose: () => void }) {
+function InvoiceSheet({
+  invoice: i,
+  onClose,
+}: {
+  invoice: InvoiceRow | undefined;
+  onClose: () => void;
+}) {
   const perms = usePermissions();
   const staffName = useStaffName();
   const invalidate = useInvalidateSales();
@@ -520,7 +676,9 @@ function InvoiceSheet({ invoice: i, onClose }: { invoice: InvoiceRow | undefined
       <SheetContent side="left" className="w-full overflow-y-auto sm:max-w-xl" dir="rtl">
         <SheetHeader>
           <SheetTitle className="flex flex-wrap items-center gap-3">
-            <span className="font-mono text-lime" dir="ltr">{i.invoice_number}</span>
+            <span className="font-mono text-lime" dir="ltr">
+              {i.invoice_number}
+            </span>
             <InvoiceStatusBadge status={i.status} />
             {!cancelled && <DeliveryStatusBadge status={i.delivery_status} />}
           </SheetTitle>
@@ -528,25 +686,48 @@ function InvoiceSheet({ invoice: i, onClose }: { invoice: InvoiceRow | undefined
         <div className="space-y-6 px-4 pb-8">
           <div className="panel p-4">
             <Row label="العميل">
-              <Link to="/customers/$id" params={{ id: i.customer_id }} className="text-lime hover:underline">
+              <Link
+                to="/customers/$id"
+                params={{ id: i.customer_id }}
+                className="text-lime hover:underline"
+              >
                 {i.customers?.full_name}
               </Link>
             </Row>
             {i.leads && (
               <Row label="الفرصة">
-                <Link to="/leads/$id" params={{ id: i.leads.id }} className="text-lime hover:underline" dir="ltr">
+                <Link
+                  to="/leads/$id"
+                  params={{ id: i.leads.id }}
+                  className="text-lime hover:underline"
+                  dir="ltr"
+                >
                   {i.leads.lead_number}
                 </Link>
               </Row>
             )}
-            {i.reservations && <Row label="من الحجز"><span dir="ltr">{i.reservations.reservation_number}</span></Row>}
+            {i.reservations && (
+              <Row label="من الحجز">
+                <span dir="ltr">{i.reservations.reservation_number}</span>
+              </Row>
+            )}
             <Row label="نوع الدفع">{SALE_PAYMENT_TYPES[i.payment_type]}</Row>
-            <Row label="أنشأها">{staffName(i.created_by)} — {formatDateTime(i.created_at)}</Row>
-            {i.approved_by && <Row label="اعتمدها">{staffName(i.approved_by)} — {formatDateTime(i.approved_at)}</Row>}
+            <Row label="أنشأها">
+              {staffName(i.created_by)} — {formatDateTime(i.created_at)}
+            </Row>
+            {i.approved_by && (
+              <Row label="اعتمدها">
+                {staffName(i.approved_by)} — {formatDateTime(i.approved_at)}
+              </Row>
+            )}
             {i.approval_reason && <Row label="سبب طلب الموافقة">{i.approval_reason}</Row>}
             {i.discount_reason && <Row label="سبب الخصم">{i.discount_reason}</Row>}
             {i.cancel_reason && <Row label="سبب الإلغاء">{i.cancel_reason}</Row>}
-            {i.delivered_at && <Row label="التسليم">{staffName(i.delivered_by)} — {formatDateTime(i.delivered_at)}</Row>}
+            {i.delivered_at && (
+              <Row label="التسليم">
+                {staffName(i.delivered_by)} — {formatDateTime(i.delivered_at)}
+              </Row>
+            )}
             {i.notes && <Row label="ملاحظات">{i.notes}</Row>}
           </div>
 
@@ -554,7 +735,7 @@ function InvoiceSheet({ invoice: i, onClose }: { invoice: InvoiceRow | undefined
             <h3 className="mb-2 font-semibold">الوحدات</h3>
             <div className="overflow-x-auto rounded-lg border">
               <table className="w-full text-sm">
-                <thead className="bg-surface-2/50 text-muted-foreground">
+                <thead className="text-muted-foreground">
                   <tr className="text-right">
                     <th className="p-2 font-medium">الوحدة</th>
                     <th className="p-2 font-medium">سعر القائمة</th>
@@ -567,7 +748,8 @@ function InvoiceSheet({ invoice: i, onClose }: { invoice: InvoiceRow | undefined
                       <td className="p-2">
                         <div>{variantLabel(l.vehicle_units?.product_variants)}</div>
                         <div className="font-mono text-[11px] text-muted-foreground" dir="ltr">
-                          {l.vehicle_units?.chassis_number} / {l.vehicle_units?.engine_number ?? "—"}
+                          {l.vehicle_units?.chassis_number} /{" "}
+                          {l.vehicle_units?.engine_number ?? "—"}
                         </div>
                       </td>
                       <td className="p-2">{formatMoney(l.list_price)}</td>
@@ -585,10 +767,16 @@ function InvoiceSheet({ invoice: i, onClose }: { invoice: InvoiceRow | undefined
             <Row label="إجمالي الفاتورة">{formatMoney(i.total)}</Row>
             <Row label="عربون مخصوم">{formatMoney(i.deposit_applied)}</Row>
             <Row label="مدفوع على الفاتورة">
-              {formatMoney(i.payments.filter((p) => p.status !== "void").reduce((s, p) => s + Number(p.amount), 0))}
+              {formatMoney(
+                i.payments
+                  .filter((p) => p.status !== "void")
+                  .reduce((s, p) => s + Number(p.amount), 0),
+              )}
             </Row>
             <Row label="المتبقي">
-              <span className={balance > 0 ? "text-destructive" : "text-success"}>{formatMoney(balance)}</span>
+              <span className={balance > 0 ? "text-destructive" : "text-success"}>
+                {formatMoney(balance)}
+              </span>
             </Row>
           </div>
 
@@ -600,15 +788,20 @@ function InvoiceSheet({ invoice: i, onClose }: { invoice: InvoiceRow | undefined
                 </Button>
               )}
               {perms.canCollect && balance > 0 && (
-                <Button variant={i.status === "approved" ? "default" : "secondary"} onClick={() => setPayOpen(true)}>
+                <Button
+                  variant={i.status === "approved" ? "default" : "secondary"}
+                  onClick={() => setPayOpen(true)}
+                >
                   <Wallet /> تحصيل دفعة
                 </Button>
               )}
-              {i.status === "approved" && i.delivery_status === "pending" && (perms.isCrmUser || perms.canManageInventory) && (
-                <Button variant="secondary" onClick={() => setDeliverOpen(true)}>
-                  <PackageCheck /> تسليم للعميل
-                </Button>
-              )}
+              {i.status === "approved" &&
+                i.delivery_status === "pending" &&
+                (perms.isCrmUser || perms.canManageInventory) && (
+                  <Button variant="secondary" onClick={() => setDeliverOpen(true)}>
+                    <PackageCheck /> تسليم للعميل
+                  </Button>
+                )}
               {perms.isManager && i.delivery_status === "pending" && (
                 <Button variant="outline" onClick={() => setCancelOpen(true)}>
                   <XCircle /> إلغاء الفاتورة
@@ -637,13 +830,22 @@ function InvoiceSheet({ invoice: i, onClose }: { invoice: InvoiceRow | undefined
           description="الوحدات ترجع متاحة للبيع، والحجز المرتبط يُلغى. يجب إلغاء إيصالات التحصيل أولًا."
           confirmLabel="إلغاء الفاتورة"
           onConfirm={async (reason) => {
-            const { error } = await supabase.rpc("cancel_invoice", { p_invoice_id: i.id, p_reason: reason });
+            const { error } = await supabase.rpc("cancel_invoice", {
+              p_invoice_id: i.id,
+              p_reason: reason,
+            });
             if (error) throw error;
             toast.success("تم إلغاء الفاتورة");
             invalidate();
           }}
         />
-        <DeliveryDialog open={deliverOpen} onOpenChange={setDeliverOpen} invoice={i} balance={balance} invalidate={invalidate} />
+        <DeliveryDialog
+          open={deliverOpen}
+          onOpenChange={setDeliverOpen}
+          invoice={i}
+          balance={balance}
+          invalidate={invalidate}
+        />
       </SheetContent>
     </Sheet>
   );
@@ -668,7 +870,10 @@ function DeliveryDialog({
   const blocked = invoice.payment_type === "cash" && balance > 0 && !perms.isManager;
   const m = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc("deliver_invoice", { p_invoice_id: invoice.id, p_checklist: checked });
+      const { error } = await supabase.rpc("deliver_invoice", {
+        p_invoice_id: invoice.id,
+        p_checklist: checked,
+      });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -689,17 +894,26 @@ function DeliveryDialog({
         <div className="space-y-3">
           {DELIVERY_CHECKLIST.map((c) => (
             <label key={c.key} className="flex cursor-pointer items-center gap-3 text-sm">
-              <Checkbox checked={!!checked[c.key]} onCheckedChange={(v) => setChecked((s) => ({ ...s, [c.key]: v === true }))} />
+              <Checkbox
+                checked={!!checked[c.key]}
+                onCheckedChange={(v) => setChecked((s) => ({ ...s, [c.key]: v === true }))}
+              />
               {c.label}
             </label>
           ))}
           {invoice.payment_type === "cash" && balance > 0 && (
             <div className="rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm text-warning">
               متبقي {formatMoney(balance)} على فاتورة كاش.{" "}
-              {perms.isManager ? "التسليم سيتم بموافقتك كمدير." : "التسليم يحتاج سداد كامل المبلغ أو موافقة مدير."}
+              {perms.isManager
+                ? "التسليم سيتم بموافقتك كمدير."
+                : "التسليم يحتاج سداد كامل المبلغ أو موافقة مدير."}
             </div>
           )}
-          <Button className="w-full" onClick={() => m.mutate()} disabled={!allChecked || blocked || m.isPending}>
+          <Button
+            className="w-full"
+            onClick={() => m.mutate()}
+            disabled={!allChecked || blocked || m.isPending}
+          >
             {m.isPending && <Loader2 className="animate-spin" />} تأكيد التسليم
           </Button>
         </div>

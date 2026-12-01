@@ -4,7 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertTriangle, CalendarClock, CalendarSync, CreditCard, FilePlus2, Loader2, Wallet } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarClock,
+  CalendarSync,
+  CreditCard,
+  FilePlus2,
+  Loader2,
+  Wallet,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +20,13 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { EmptyState, FormField, PageHeader, StatCard } from "@/components/app/ui";
 import { PaymentDialog, PaymentsTable, Row, SimpleTable } from "@/components/app/sales-ui";
@@ -33,11 +47,17 @@ import { useSettings } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/installments")({
   validateSearch: z.object({ id: z.string().optional() }),
-  head: () => ({ meta: brandPageMeta("التقسيط والتحصيل", "عقود التقسيط المباشر وجداول الأقساط والمتأخرات وإعادة الجدولة.") }),
+  head: () => ({
+    meta: brandPageMeta(
+      "التقسيط والتحصيل",
+      "عقود التقسيط المباشر وجداول الأقساط والمتأخرات وإعادة الجدولة.",
+    ),
+  }),
   component: InstallmentsPage,
 });
 
-const PAY_SELECT = "id, receipt_number, amount, method, reference, status, received_at, received_by, void_reason";
+const PAY_SELECT =
+  "id, receipt_number, amount, method, reference, status, received_at, received_by, void_reason";
 
 function useContracts() {
   return useQuery({
@@ -56,7 +76,9 @@ function useContracts() {
       return data.map((c) => {
         const inv = c.sales_invoices;
         const payments = inv?.payments ?? [];
-        const paidTotal = payments.filter((p) => p.status !== "void").reduce((s, p) => s + Number(p.amount), 0);
+        const paidTotal = payments
+          .filter((p) => p.status !== "void")
+          .reduce((s, p) => s + Number(p.amount), 0);
         const current = c.installment_schedule.filter((s) => s.version === c.current_version);
         const rows = allocateSchedule(current, paidTotal - Number(c.base_paid), today);
         const balance = inv ? invoiceBalance(inv.total, inv.deposit_applied, payments) : 0;
@@ -74,13 +96,19 @@ function useAwaitingContract(enabled: boolean) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("sales_invoices")
-        .select(`id, invoice_number, total, deposit_applied, created_at, customers(full_name), installment_contracts(id), payments(amount, status)`)
+        .select(
+          `id, invoice_number, total, deposit_applied, created_at, customers(full_name), installment_contracts(id), payments(amount, status)`,
+        )
         .eq("status", "approved")
         .eq("payment_type", "installments")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data
-        .filter((i) => !i.installment_contracts || (Array.isArray(i.installment_contracts) ? i.installment_contracts.length === 0 : false))
+        .filter(
+          (i) =>
+            !i.installment_contracts ||
+            (Array.isArray(i.installment_contracts) ? i.installment_contracts.length === 0 : false),
+        )
         .map((i) => ({ ...i, balance: invoiceBalance(i.total, i.deposit_applied, i.payments) }))
         .filter((i) => i.balance > 0);
     },
@@ -102,33 +130,69 @@ function InstallmentsPage() {
   const contracts = useContracts();
   const canCreate = perms.canFinance || perms.isManager;
   const awaiting = useAwaitingContract(canCreate);
-  const [creating, setCreating] = useState<{ id: string; number: string; balance: number } | null>(null);
+  const [creating, setCreating] = useState<{ id: string; number: string; balance: number } | null>(
+    null,
+  );
   const [q, setQ] = useState("");
 
   const all = contracts.data ?? [];
   const overdue = useMemo(
-    () => all.flatMap((c) => c.rows.filter((r) => r.state === "overdue").map((r) => ({ contract: c, row: r }))).sort((a, b) => b.row.daysLate - a.row.daysLate),
+    () =>
+      all
+        .flatMap((c) =>
+          c.rows.filter((r) => r.state === "overdue").map((r) => ({ contract: c, row: r })),
+        )
+        .sort((a, b) => b.row.daysLate - a.row.daysLate),
     [all],
   );
   const dueSoon = all.flatMap((c) => c.rows.filter((r) => r.state === "due_soon"));
   const buckets = ["1-30", "31-60", "61-90", "90+"].map((b) => ({
     b,
-    amount: overdue.filter((o) => agingBucket(o.row.daysLate) === b).reduce((s, o) => s + o.row.remaining, 0),
+    amount: overdue
+      .filter((o) => agingBucket(o.row.daysLate) === b)
+      .reduce((s, o) => s + o.row.remaining, 0),
   }));
   const shown = all.filter((c) => {
     const t = q.trim();
-    return !t || c.contract_number.includes(t.toUpperCase()) || (c.customers?.full_name ?? "").includes(t);
+    return (
+      !t ||
+      c.contract_number.includes(t.toUpperCase()) ||
+      (c.customers?.full_name ?? "").includes(t)
+    );
   });
 
   return (
     <div>
-      <PageHeader title="التقسيط والتحصيل" description="تقسيط مباشر من المعرض بجدول مرن لكل عقد. الدفعات تُخصم من أقدم قسط مستحق أولًا." />
+      <PageHeader
+        title="التقسيط والتحصيل"
+        description="تقسيط مباشر من المعرض بجدول مرن لكل عقد. الدفعات تُخصم من أقدم قسط مستحق أولًا."
+      />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="عقود سارية" value={formatNumber(all.filter((c) => c.balance > 0).length)} icon={CreditCard} tone="lime" />
-        <StatCard label="متأخرات" value={formatMoney(overdue.reduce((s, o) => s + o.row.remaining, 0))} tone="destructive" icon={AlertTriangle} hint={`${formatNumber(overdue.length)} قسط`} />
-        <StatCard label="مستحق خلال 7 أيام" value={formatMoney(dueSoon.reduce((s, r) => s + r.remaining, 0))} tone="warning" icon={CalendarClock} />
-        <StatCard label="إجمالي المتبقي على العقود" value={formatMoney(all.reduce((s, c) => s + Math.max(c.balance, 0), 0))} icon={Wallet} />
+        <StatCard
+          label="عقود سارية"
+          value={formatNumber(all.filter((c) => c.balance > 0).length)}
+          icon={CreditCard}
+          tone="lime"
+        />
+        <StatCard
+          label="متأخرات"
+          value={formatMoney(overdue.reduce((s, o) => s + o.row.remaining, 0))}
+          tone="destructive"
+          icon={AlertTriangle}
+          hint={`${formatNumber(overdue.length)} قسط`}
+        />
+        <StatCard
+          label="مستحق خلال 7 أيام"
+          value={formatMoney(dueSoon.reduce((s, r) => s + r.remaining, 0))}
+          tone="warning"
+          icon={CalendarClock}
+        />
+        <StatCard
+          label="إجمالي المتبقي على العقود"
+          value={formatMoney(all.reduce((s, c) => s + Math.max(c.balance, 0), 0))}
+          icon={Wallet}
+        />
       </div>
 
       {canCreate && (awaiting.data?.length ?? 0) > 0 && (
@@ -136,11 +200,22 @@ function InstallmentsPage() {
           <h3 className="mb-3 font-semibold">فواتير تقسيط بانتظار إنشاء العقد</h3>
           <div className="space-y-2">
             {awaiting.data?.map((i) => (
-              <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+              <div
+                key={i.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"
+              >
                 <div>
-                  <span className="font-mono text-lime" dir="ltr">{i.invoice_number}</span> — {i.customers?.full_name} — متبقي {formatMoney(i.balance)}
+                  <span className="font-mono text-lime" dir="ltr">
+                    {i.invoice_number}
+                  </span>{" "}
+                  — {i.customers?.full_name} — متبقي {formatMoney(i.balance)}
                 </div>
-                <Button size="sm" onClick={() => setCreating({ id: i.id, number: i.invoice_number, balance: i.balance })}>
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    setCreating({ id: i.id, number: i.invoice_number, balance: i.balance })
+                  }
+                >
                   <FilePlus2 /> إنشاء عقد تقسيط
                 </Button>
               </div>
@@ -155,24 +230,59 @@ function InstallmentsPage() {
           <TabsTrigger value="overdue">المتأخرات ({formatNumber(overdue.length)})</TabsTrigger>
         </TabsList>
         <TabsContent value="contracts" className="mt-4 space-y-3">
-          <Input placeholder="بحث برقم العقد أو اسم العميل" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm" />
+          <Input
+            placeholder="بحث برقم العقد أو اسم العميل"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="max-w-sm"
+          />
           {contracts.isLoading ? (
             <Skeleton className="h-64" />
           ) : shown.length === 0 ? (
-            <EmptyState icon={CreditCard} title="لا توجد عقود تقسيط" text="أنشئ فاتورة بنوع دفع «تقسيط» ثم أنشئ لها العقد من هنا." />
+            <EmptyState
+              icon={CreditCard}
+              title="لا توجد عقود تقسيط"
+              text="أنشئ فاتورة بنوع دفع «تقسيط» ثم أنشئ لها العقد من هنا."
+            />
           ) : (
-            <SimpleTable headers={["العقد", "العميل", "الفاتورة", "المتبقي", "القسط القادم", "المتأخر"]}>
+            <SimpleTable
+              headers={["العقد", "العميل", "الفاتورة", "المتبقي", "القسط القادم", "المتأخر"]}
+            >
               {shown.map((c) => {
                 const next = c.rows.find((r) => r.remaining > 0);
-                const late = c.rows.filter((r) => r.state === "overdue").reduce((s, r) => s + r.remaining, 0);
+                const late = c.rows
+                  .filter((r) => r.state === "overdue")
+                  .reduce((s, r) => s + r.remaining, 0);
                 return (
-                  <tr key={c.id} className="cursor-pointer border-t hover:bg-accent/20" onClick={() => navigate({ search: { id: c.id } })}>
-                    <td className="p-3 font-mono text-xs text-lime" dir="ltr">{c.contract_number}</td>
+                  <tr
+                    key={c.id}
+                    className="cursor-pointer border-t hover:bg-accent/20"
+                    onClick={() => navigate({ search: { id: c.id } })}
+                  >
+                    <td className="p-3 font-mono text-xs text-lime" dir="ltr">
+                      {c.contract_number}
+                    </td>
                     <td className="p-3">{c.customers?.full_name}</td>
-                    <td className="p-3 font-mono text-xs" dir="ltr">{c.sales_invoices?.invoice_number}</td>
-                    <td className="p-3">{c.balance > 0 ? formatMoney(c.balance) : <Badge variant="success">مسدد بالكامل</Badge>}</td>
-                    <td className="p-3 text-xs">{next ? `${formatDate(next.due_date)} — ${formatMoney(next.remaining)}` : "—"}</td>
-                    <td className={late > 0 ? "p-3 font-medium text-destructive" : "p-3 text-muted-foreground"}>{formatMoney(late)}</td>
+                    <td className="p-3 font-mono text-xs" dir="ltr">
+                      {c.sales_invoices?.invoice_number}
+                    </td>
+                    <td className="p-3">
+                      {c.balance > 0 ? (
+                        formatMoney(c.balance)
+                      ) : (
+                        <Badge variant="success">مسدد بالكامل</Badge>
+                      )}
+                    </td>
+                    <td className="p-3 text-xs">
+                      {next ? `${formatDate(next.due_date)} — ${formatMoney(next.remaining)}` : "—"}
+                    </td>
+                    <td
+                      className={
+                        late > 0 ? "p-3 font-medium text-destructive" : "p-3 text-muted-foreground"
+                      }
+                    >
+                      {formatMoney(late)}
+                    </td>
                   </tr>
                 );
               })}
@@ -184,21 +294,43 @@ function InstallmentsPage() {
             {buckets.map((b) => (
               <div key={b.b} className="panel p-4">
                 <div className="text-xs text-muted-foreground">متأخر {b.b} يوم</div>
-                <div className="mt-1 font-display text-xl font-bold text-destructive">{formatMoney(b.amount)}</div>
+                <div className="mt-1 font-display text-xl font-bold text-destructive">
+                  {formatMoney(b.amount)}
+                </div>
               </div>
             ))}
           </div>
           {overdue.length === 0 ? (
             <EmptyState icon={CalendarClock} title="لا توجد متأخرات" />
           ) : (
-            <SimpleTable headers={["العميل", "الموبايل", "العقد", "القسط", "الاستحقاق", "أيام التأخير", "المتبقي"]}>
+            <SimpleTable
+              headers={[
+                "العميل",
+                "الموبايل",
+                "العقد",
+                "القسط",
+                "الاستحقاق",
+                "أيام التأخير",
+                "المتبقي",
+              ]}
+            >
               {overdue.map(({ contract: c, row: r }) => {
-                const phone = c.customers?.customer_contacts.find((x) => x.is_primary)?.contact_value ?? c.customers?.customer_contacts[0]?.contact_value;
+                const phone =
+                  c.customers?.customer_contacts.find((x) => x.is_primary)?.contact_value ??
+                  c.customers?.customer_contacts[0]?.contact_value;
                 return (
-                  <tr key={r.id} className="cursor-pointer border-t hover:bg-accent/20" onClick={() => navigate({ search: { id: c.id } })}>
+                  <tr
+                    key={r.id}
+                    className="cursor-pointer border-t hover:bg-accent/20"
+                    onClick={() => navigate({ search: { id: c.id } })}
+                  >
                     <td className="p-3">{c.customers?.full_name}</td>
-                    <td className="p-3 font-mono text-xs" dir="ltr">{phone ?? "—"}</td>
-                    <td className="p-3 font-mono text-xs text-lime" dir="ltr">{c.contract_number}</td>
+                    <td className="p-3 font-mono text-xs" dir="ltr">
+                      {phone ?? "—"}
+                    </td>
+                    <td className="p-3 font-mono text-xs text-lime" dir="ltr">
+                      {c.contract_number}
+                    </td>
                     <td className="p-3">#{r.seq}</td>
                     <td className="p-3 text-xs">{formatDate(r.due_date)}</td>
                     <td className="p-3 text-destructive">{formatNumber(r.daysLate)}</td>
@@ -211,8 +343,17 @@ function InstallmentsPage() {
         </TabsContent>
       </Tabs>
 
-      {creating && <ContractDialog invoice={creating} onClose={() => setCreating(null)} onCreated={(cid) => navigate({ search: { id: cid } })} />}
-      <ContractSheet contract={all.find((c) => c.id === id)} onClose={() => navigate({ search: {} })} />
+      {creating && (
+        <ContractDialog
+          invoice={creating}
+          onClose={() => setCreating(null)}
+          onCreated={(cid) => navigate({ search: { id: cid } })}
+        />
+      )}
+      <ContractSheet
+        contract={all.find((c) => c.id === id)}
+        onClose={() => navigate({ search: {} })}
+      />
     </div>
   );
 }
@@ -226,7 +367,14 @@ function ScheduleForm({
   withReason,
 }: {
   balance: number;
-  onSubmit: (v: { count: number; first: string; interval: number; gName: string; gPhone: string; notes: string }) => void;
+  onSubmit: (v: {
+    count: number;
+    first: string;
+    interval: number;
+    gName: string;
+    gPhone: string;
+    notes: string;
+  }) => void;
   pending: boolean;
   submitLabel: string;
   withGuarantor?: boolean;
@@ -255,10 +403,26 @@ function ScheduleForm({
     >
       <div className="grid gap-4 sm:grid-cols-3">
         <FormField label="عدد الأقساط *">
-          <Input type="number" min={1} max={settings.installment_max_months || 36} value={count} onChange={(e) => setCount(e.target.value)} required dir="ltr" />
+          <Input
+            type="number"
+            min={1}
+            max={settings.installment_max_months || 36}
+            value={count}
+            onChange={(e) => setCount(e.target.value)}
+            required
+            dir="ltr"
+          />
         </FormField>
         <FormField label="كل كام شهر">
-          <Input type="number" min={1} max={12} value={interval} onChange={(e) => setInterval(e.target.value)} required dir="ltr" />
+          <Input
+            type="number"
+            min={1}
+            max={12}
+            value={interval}
+            onChange={(e) => setInterval(e.target.value)}
+            required
+            dir="ltr"
+          />
         </FormField>
         <FormField label="أول قسط *">
           <Input name="first" type="date" required dir="ltr" />
@@ -288,10 +452,25 @@ function ScheduleForm({
   );
 }
 
-function ContractDialog({ invoice, onClose, onCreated }: { invoice: { id: string; number: string; balance: number }; onClose: () => void; onCreated: (id: string) => void }) {
+function ContractDialog({
+  invoice,
+  onClose,
+  onCreated,
+}: {
+  invoice: { id: string; number: string; balance: number };
+  onClose: () => void;
+  onCreated: (id: string) => void;
+}) {
   const invalidate = useInvalidate();
   const m = useMutation({
-    mutationFn: async (v: { count: number; first: string; interval: number; gName: string; gPhone: string; notes: string }) => {
+    mutationFn: async (v: {
+      count: number;
+      first: string;
+      interval: number;
+      gName: string;
+      gPhone: string;
+      notes: string;
+    }) => {
       const { data, error } = await supabase.rpc("create_installment_contract", {
         p_invoice_id: invoice.id,
         p_count: v.count,
@@ -317,15 +496,29 @@ function ContractDialog({ invoice, onClose, onCreated }: { invoice: { id: string
       <DialogContent dir="rtl" className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>عقد تقسيط للفاتورة {invoice.number}</DialogTitle>
-          <DialogDescription>المقدم والعربون المدفوعين يُخصمان أولًا، والمتبقي يُقسط.</DialogDescription>
+          <DialogDescription>
+            المقدم والعربون المدفوعين يُخصمان أولًا، والمتبقي يُقسط.
+          </DialogDescription>
         </DialogHeader>
-        <ScheduleForm balance={invoice.balance} onSubmit={(v) => m.mutate(v)} pending={m.isPending} submitLabel="إنشاء العقد" withGuarantor />
+        <ScheduleForm
+          balance={invoice.balance}
+          onSubmit={(v) => m.mutate(v)}
+          pending={m.isPending}
+          submitLabel="إنشاء العقد"
+          withGuarantor
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
-function ContractSheet({ contract: c, onClose }: { contract: Contract | undefined; onClose: () => void }) {
+function ContractSheet({
+  contract: c,
+  onClose,
+}: {
+  contract: Contract | undefined;
+  onClose: () => void;
+}) {
   const perms = usePermissions();
   const invalidate = useInvalidate();
   const [payOpen, setPayOpen] = useState(false);
@@ -349,7 +542,9 @@ function ContractSheet({ contract: c, onClose }: { contract: Contract | undefine
     onError: (e) => toast.error(errorMessage(e)),
   });
   if (!c) return null;
-  const versions = [...new Set(c.installment_schedule.map((s) => s.version))].filter((v) => v !== c.current_version).sort((a, b) => b - a);
+  const versions = [...new Set(c.installment_schedule.map((s) => s.version))]
+    .filter((v) => v !== c.current_version)
+    .sort((a, b) => b - a);
   const nextDue = c.rows.find((r) => r.remaining > 0);
 
   return (
@@ -357,21 +552,38 @@ function ContractSheet({ contract: c, onClose }: { contract: Contract | undefine
       <SheetContent side="left" className="w-full overflow-y-auto sm:max-w-2xl" dir="rtl">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-3">
-            <span className="font-mono text-lime" dir="ltr">{c.contract_number}</span>
-            {c.balance <= 0 ? <Badge variant="success">مسدد بالكامل</Badge> : <Badge variant="info">ساري</Badge>}
+            <span className="font-mono text-lime" dir="ltr">
+              {c.contract_number}
+            </span>
+            {c.balance <= 0 ? (
+              <Badge variant="success">مسدد بالكامل</Badge>
+            ) : (
+              <Badge variant="info">ساري</Badge>
+            )}
           </SheetTitle>
         </SheetHeader>
         <div className="space-y-6 px-4 pb-8">
           <div className="panel p-4">
             <Row label="العميل">
-              <Link to="/customers/$id" params={{ id: c.customer_id }} className="text-lime hover:underline">
+              <Link
+                to="/customers/$id"
+                params={{ id: c.customer_id }}
+                className="text-lime hover:underline"
+              >
                 {c.customers?.full_name}
               </Link>
             </Row>
-            <Row label="الفاتورة"><span dir="ltr">{c.sales_invoices?.invoice_number}</span></Row>
+            <Row label="الفاتورة">
+              <span dir="ltr">{c.sales_invoices?.invoice_number}</span>
+            </Row>
             <Row label="المبلغ المقسط (النسخة الحالية)">{formatMoney(c.financed_amount)}</Row>
             <Row label="المتبقي على الفاتورة">{formatMoney(c.balance)}</Row>
-            {c.guarantor_name && <Row label="الضامن">{c.guarantor_name} {c.guarantor_phone && <span dir="ltr">({c.guarantor_phone})</span>}</Row>}
+            {c.guarantor_name && (
+              <Row label="الضامن">
+                {c.guarantor_name}{" "}
+                {c.guarantor_phone && <span dir="ltr">({c.guarantor_phone})</span>}
+              </Row>
+            )}
             <Row label="نسخة الجدول">{formatNumber(c.current_version)}</Row>
             {c.notes && <Row label="ملاحظات">{c.notes}</Row>}
           </div>
@@ -398,15 +610,20 @@ function ContractSheet({ contract: c, onClose }: { contract: Contract | undefine
             <div>
               <h3 className="mb-2 font-semibold">جداول سابقة (محفوظة)</h3>
               {versions.map((v) => {
-                const rows = c.installment_schedule.filter((s) => s.version === v).sort((a, b) => a.seq - b.seq);
+                const rows = c.installment_schedule
+                  .filter((s) => s.version === v)
+                  .sort((a, b) => a.seq - b.seq);
                 return (
                   <details key={v} className="mb-2 rounded-lg border p-3 text-sm">
                     <summary className="cursor-pointer">
-                      النسخة {formatNumber(v)} — {rows[0]?.reason ?? ""} — {formatNumber(rows.length)} قسط
+                      النسخة {formatNumber(v)} — {rows[0]?.reason ?? ""} —{" "}
+                      {formatNumber(rows.length)} قسط
                     </summary>
                     <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                       {rows.map((r) => (
-                        <li key={r.id}>#{r.seq} — {formatDate(r.due_date)} — {formatMoney(r.amount)}</li>
+                        <li key={r.id}>
+                          #{r.seq} — {formatDate(r.due_date)} — {formatMoney(r.amount)}
+                        </li>
                       ))}
                     </ul>
                   </details>
@@ -431,9 +648,17 @@ function ContractSheet({ contract: c, onClose }: { contract: Contract | undefine
           <DialogContent dir="rtl" className="sm:max-w-xl">
             <DialogHeader>
               <DialogTitle>إعادة جدولة {c.contract_number}</DialogTitle>
-              <DialogDescription>المتبقي الحالي يُقسط بجدول جديد، والجدول القديم يبقى في السجل.</DialogDescription>
+              <DialogDescription>
+                المتبقي الحالي يُقسط بجدول جديد، والجدول القديم يبقى في السجل.
+              </DialogDescription>
             </DialogHeader>
-            <ScheduleForm balance={c.balance} onSubmit={(v) => re.mutate(v)} pending={re.isPending} submitLabel="حفظ الجدول الجديد" withReason />
+            <ScheduleForm
+              balance={c.balance}
+              onSubmit={(v) => re.mutate(v)}
+              pending={re.isPending}
+              submitLabel="حفظ الجدول الجديد"
+              withReason
+            />
           </DialogContent>
         </Dialog>
       </SheetContent>
@@ -445,7 +670,7 @@ function ScheduleTable({ rows }: { rows: AllocatedRow[] }) {
   return (
     <div className="overflow-x-auto rounded-lg border">
       <table className="w-full text-sm">
-        <thead className="bg-surface-2/50 text-muted-foreground">
+        <thead className="text-muted-foreground">
           <tr className="text-right">
             <th className="p-2 font-medium">#</th>
             <th className="p-2 font-medium">الاستحقاق</th>
@@ -464,8 +689,14 @@ function ScheduleTable({ rows }: { rows: AllocatedRow[] }) {
               <td className="p-2">{formatMoney(r.paid)}</td>
               <td className="p-2">{formatMoney(r.remaining)}</td>
               <td className="p-2">
-                <Badge variant={SCHEDULE_STATES[r.state].tone}>{SCHEDULE_STATES[r.state].label}</Badge>
-                {r.daysLate > 0 && <span className="mr-1 text-[11px] text-destructive">{formatNumber(r.daysLate)} يوم</span>}
+                <Badge variant={SCHEDULE_STATES[r.state].tone}>
+                  {SCHEDULE_STATES[r.state].label}
+                </Badge>
+                {r.daysLate > 0 && (
+                  <span className="mr-1 text-[11px] text-destructive">
+                    {formatNumber(r.daysLate)} يوم
+                  </span>
+                )}
               </td>
             </tr>
           ))}

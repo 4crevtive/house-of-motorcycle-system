@@ -10,6 +10,7 @@ import {
   CalendarDays,
   PackagePlus,
   Receipt,
+  ScanLine,
   Settings2,
   ShieldCheck,
   Timer,
@@ -296,6 +297,9 @@ function Dashboard() {
               <h2 className="font-bold">إجراءات سريعة</h2>
               <p className="mt-0.5 text-xs text-muted-foreground">اختصارات لأكثر المهام استخدامًا</p>
               <div className="mt-4 space-y-2">
+                {(perms.canManageInventory || perms.canSeeCost) && (
+                  <QuickAction to="/scan" label="مسح مركبة (Scan)" icon={ScanLine} />
+                )}
                 <QuickAction to="/catalog" label="إضافة منتج" icon={PackagePlus} />
                 <QuickAction to="/sales" label="عرض الطلبات" icon={Receipt} />
                 {perms.isCrmUser && (
@@ -525,7 +529,7 @@ function MonthlySales({ months, loading }: { months: MonthBucket[]; loading: boo
   );
 }
 
-type QuickTo = "/catalog" | "/sales" | "/follow-ups" | "/admin/settings";
+type QuickTo = "/catalog" | "/sales" | "/follow-ups" | "/admin/settings" | "/scan";
 
 function QuickAction({ to, label, icon: Icon }: { to: QuickTo; label: string; icon: LucideIcon }) {
   return (

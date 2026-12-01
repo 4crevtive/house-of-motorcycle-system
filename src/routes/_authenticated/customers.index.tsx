@@ -11,7 +11,9 @@ import { EmptyState, NativeSelect, PageHeader, TableShell } from "@/components/a
 import { CUSTOMER_TYPES, formatDate, normalizePhone } from "@/lib/domain";
 
 export const Route = createFileRoute("/_authenticated/customers/")({
-  head: () => ({ meta: brandPageMeta("ملفات العملاء", "كل ملفات العملاء وتواصلهم وفرصهم المفتوحة.") }),
+  head: () => ({
+    meta: brandPageMeta("ملفات العملاء", "كل ملفات العملاء وتواصلهم وفرصهم المفتوحة."),
+  }),
   component: CustomersPage,
 });
 
@@ -23,7 +25,9 @@ function CustomersPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("customers")
-        .select("id, customer_code, full_name, city, customer_type, created_at, customer_contacts(contact_value), leads(id, stage)")
+        .select(
+          "id, customer_code, full_name, city, customer_type, created_at, customer_contacts(contact_value), leads(id, stage)",
+        )
         .is("archived_at", null)
         .order("created_at", { ascending: false })
         .limit(1000);
@@ -40,29 +44,47 @@ function CustomersPage() {
       return (
         c.full_name.includes(q) ||
         c.customer_code.toLowerCase().includes(q.toLowerCase()) ||
-        (!!nq && nq.length >= 3 && c.customer_contacts.some((cc) => (normalizePhone(cc.contact_value) ?? "").includes(nq)))
+        (!!nq &&
+          nq.length >= 3 &&
+          c.customer_contacts.some((cc) => (normalizePhone(cc.contact_value) ?? "").includes(nq)))
       );
     });
   }, [customers.data, q, type]);
 
   return (
     <div>
-      <PageHeader title="ملفات العملاء" description="سجل واحد لكل عميل مهما تعددت الفرص أو أرقام الهاتف" />
-      <div className="mb-4 grid gap-2 sm:grid-cols-3">
-        <Input placeholder="بحث بالاسم أو الرقم أو كود العميل" value={q} onChange={(e) => setQ(e.target.value)} className="sm:col-span-2" />
+      <PageHeader
+        title="ملفات العملاء"
+        description="سجل واحد لكل عميل مهما تعددت الفرص أو أرقام الهاتف"
+      />
+      <div className="filter-bar mb-4 grid gap-2 sm:grid-cols-3">
+        <Input
+          placeholder="بحث بالاسم أو الرقم أو كود العميل"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          className="sm:col-span-2"
+        />
         <NativeSelect value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">كل الأنواع</option>
-          {Object.entries(CUSTOMER_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {Object.entries(CUSTOMER_TYPES).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
         </NativeSelect>
       </div>
       {customers.isLoading ? (
         <Skeleton className="h-72" />
       ) : rows.length === 0 ? (
-        <EmptyState icon={Contact} title="لا يوجد عملاء" text="العملاء يتم إنشاؤهم تلقائيًا عند تسجيل أول فرصة." />
+        <EmptyState
+          icon={Contact}
+          title="لا يوجد عملاء"
+          text="العملاء يتم إنشاؤهم تلقائيًا عند تسجيل أول فرصة."
+        />
       ) : (
         <TableShell>
           <table className="w-full text-sm">
-            <thead className="bg-surface-2/50 text-muted-foreground">
+            <thead className="text-muted-foreground">
               <tr className="text-right">
                 <th className="p-3 font-medium">الكود</th>
                 <th className="p-3 font-medium">الاسم</th>
@@ -76,16 +98,30 @@ function CustomersPage() {
             </thead>
             <tbody>
               {rows.map((c) => (
-                <tr key={c.id} className="border-t hover:bg-accent/20">
+                <tr key={c.id} className="border-t">
                   <td className="p-3 font-mono text-xs">
-                    <Link to="/customers/$id" params={{ id: c.id }} className="text-lime hover:underline">{c.customer_code}</Link>
+                    <Link
+                      to="/customers/$id"
+                      params={{ id: c.id }}
+                      className="text-lime hover:underline"
+                    >
+                      {c.customer_code}
+                    </Link>
                   </td>
                   <td className="p-3 font-medium">{c.full_name}</td>
-                  <td className="p-3 ltr-nums">{c.customer_contacts.map((x) => x.contact_value).join(" / ")}</td>
+                  <td className="p-3 ltr-nums">
+                    {c.customer_contacts.map((x) => x.contact_value).join(" / ")}
+                  </td>
                   <td className="p-3">{c.city ?? "—"}</td>
-                  <td className="p-3"><Badge variant={c.customer_type === "regular" ? "lime" : "muted"}>{CUSTOMER_TYPES[c.customer_type]}</Badge></td>
+                  <td className="p-3">
+                    <Badge variant={c.customer_type === "regular" ? "lime" : "muted"}>
+                      {CUSTOMER_TYPES[c.customer_type]}
+                    </Badge>
+                  </td>
                   <td className="p-3 ltr-nums">{c.leads.length}</td>
-                  <td className="p-3 ltr-nums">{c.leads.filter((l) => l.stage === "won").length}</td>
+                  <td className="p-3 ltr-nums">
+                    {c.leads.filter((l) => l.stage === "won").length}
+                  </td>
                   <td className="p-3 text-xs text-muted-foreground">{formatDate(c.created_at)}</td>
                 </tr>
               ))}

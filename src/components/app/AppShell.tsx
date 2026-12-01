@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { LogOut, Menu, Plus, Search, Clock, Building2 } from "lucide-react";
+import { LogOut, Menu, Plus, Search, Clock, Building2, ScanLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -11,6 +11,11 @@ import { BRAND } from "@/lib/brand";
 import { NAV } from "./nav";
 import { NewLeadDialog } from "./NewLeadDialog";
 import logo from "@/assets/house-of-motorcycle-logo.png";
+
+function initials(name?: string) {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean).slice(0, 2);
+  return parts.map((p) => p[0]).join("") || "؟";
+}
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const perms = usePermissions();
@@ -144,7 +149,7 @@ export function AppShell() {
   const [q, setQ] = useState("");
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="app-canvas min-h-screen bg-background">
       <aside className="fixed inset-y-0 right-0 z-30 hidden w-64 overflow-hidden border-l border-sidebar-border bg-[linear-gradient(180deg,#1b1714_0%,#141210_55%,#0f0d0c_100%)] shadow-[0_0_70px_-24px_rgba(0,0,0,0.95)] lg:block">
         <span
           aria-hidden
@@ -163,67 +168,95 @@ export function AppShell() {
       </Sheet>
 
       <div className="lg:pr-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur md:px-6">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            onClick={() => setMobileOpen(true)}
-            aria-label="القائمة"
-          >
-            <Menu />
-          </Button>
-          <form
-            className="relative max-w-md flex-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (q.trim().length >= 2) navigate({ to: "/search", search: { q: q.trim() } });
-            }}
-          >
-            <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="بحث بالاسم، الموبايل، الشاسيه، الموتور، رقم الفرصة…"
-              className="bg-surface pr-9"
-            />
-          </form>
-          <div className="mr-auto flex items-center gap-2">
-            {perms.isCrmUser && (
-              <Button onClick={() => setNewLeadOpen(true)} size="sm">
-                <Plus /> <span className="hidden sm:inline">عميل جديد</span>
-              </Button>
-            )}
-            {perms.me?.branch && (
-              <div
-                className="hidden items-center gap-1.5 rounded-full border bg-surface px-3 py-1 text-[11px] text-muted-foreground sm:flex"
-                title="الفرع النشط للحساب — تغيير الفرع غير مفعّل حاليًا"
-              >
-                <Building2 className="h-3.5 w-3.5 text-lime" />
-                <span>{perms.me.branch.name}</span>
-              </div>
-            )}
-            <div className="hidden text-left leading-tight md:block">
-              <div className="text-sm font-medium">
-                {perms.me?.fullName ?? <Skeleton className="h-4 w-20" />}
-              </div>
-              <div className="text-[11px] text-muted-foreground">
-                {perms.roles.map((r) => ROLE_LABELS[r]).join(" • ") || "بدون صلاحية"}
-              </div>
-            </div>
+        <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-background/70 backdrop-blur-xl">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-l from-transparent via-brand/25 to-transparent"
+          />
+          <div className="flex h-16 items-center gap-3 px-4 md:px-6">
             <Button
               variant="ghost"
               size="icon"
-              onClick={signOut}
-              aria-label="تسجيل الخروج"
-              title="تسجيل الخروج"
+              className="rounded-full lg:hidden"
+              onClick={() => setMobileOpen(true)}
+              aria-label="القائمة"
             >
-              <LogOut />
+              <Menu />
             </Button>
+            <form
+              className="relative max-w-md flex-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (q.trim().length >= 2) navigate({ to: "/search", search: { q: q.trim() } });
+              }}
+            >
+              <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="بحث بالاسم، الموبايل، الشاسيه، الموتور، رقم الفرصة…"
+                aria-label="بحث"
+                className="h-10 rounded-full border-white/10 bg-white/[0.04] pr-10 shadow-none placeholder:text-muted-foreground/70 focus-visible:border-brand/40 focus-visible:ring-2 focus-visible:ring-brand/25"
+              />
+            </form>
+            <div className="mr-auto flex items-center gap-2">
+              {(perms.canManageInventory || perms.canSeeCost) && (
+                <Link
+                  to="/scan"
+                  aria-label="مسح المركبات بالـ QR أو الباركود"
+                  title="مسح المركبات — Scan"
+                  className="group inline-flex h-9 items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 text-xs font-semibold text-brand-light transition-all duration-200 hover:border-brand/50 hover:bg-brand/20 hover:shadow-[0_10px_26px_-12px_rgba(235,100,8,0.9)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/45"
+                >
+                  <ScanLine className="h-4 w-4 transition-transform duration-200 group-hover:scale-110" />
+                  <span className="hidden sm:inline">Scan</span>
+                </Link>
+              )}
+              {perms.isCrmUser && (
+                <Button
+                  onClick={() => setNewLeadOpen(true)}
+                  size="sm"
+                  className="rounded-full shadow-[0_10px_26px_-12px_rgba(235,100,8,0.9)]"
+                >
+                  <Plus /> <span className="hidden sm:inline">عميل جديد</span>
+                </Button>
+              )}
+              {perms.me?.branch && (
+                <div
+                  className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] text-muted-foreground sm:flex"
+                  title="الفرع النشط للحساب — تغيير الفرع غير مفعّل حاليًا"
+                >
+                  <Building2 className="h-3.5 w-3.5 text-brand-light" />
+                  <span>{perms.me.branch.name}</span>
+                </div>
+              )}
+              <div className="hidden items-center gap-2.5 md:flex">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full border border-brand/30 bg-brand/15 text-[11px] font-bold text-brand-light shadow-[0_8px_20px_-10px_rgba(235,100,8,0.8)]">
+                  {initials(perms.me?.fullName)}
+                </div>
+                <div className="text-right leading-tight">
+                  <div className="text-sm font-medium">
+                    {perms.me?.fullName ?? <Skeleton className="h-4 w-20" />}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {perms.roles.map((r) => ROLE_LABELS[r]).join(" • ") || "بدون صلاحية"}
+                  </div>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full hover:bg-white/[0.06]"
+                onClick={signOut}
+                aria-label="تسجيل الخروج"
+                title="تسجيل الخروج"
+              >
+                <LogOut />
+              </Button>
+            </div>
           </div>
         </header>
 
-        <main className="p-4 md:p-6">
+        <main className="app-main relative mx-auto w-full max-w-[1600px] p-4 md:p-6">
           {perms.me && !perms.isStaff ? (
             <PendingActivation />
           ) : perms.me ? (
