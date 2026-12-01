@@ -196,6 +196,7 @@ export const SETTING_KEYS = [
   "discount_limit_moderator_pct",
   "warranty_months",
   "installment_max_months",
+  "installment_interest_max_pct",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export type AppSettings = Record<SettingKey, number>;
@@ -240,6 +241,26 @@ export function invoiceApproval(roles: AppRole[], s: AppSettings, lines: Invoice
 export function invoiceBalance(total: number, depositApplied: number, payments: { amount: number | string; status: string }[]) {
   const paid = payments.filter((p) => p.status !== "void").reduce((s, p) => s + Number(p.amount), 0);
   return Number(total) - Number(depositApplied) - paid;
+}
+
+// ---------- Installment finance (interest) ----------
+// Mirrors public.set_invoice_finance_pct / installment_contracts.finance_charge.
+
+/** Flat finance charge for a base amount and interest percentage, rounded to piasters. */
+export function financeCharge(base: number, pct: number): number {
+  const b = Math.max(Number(base) || 0, 0);
+  const p = Math.min(Math.max(Number(pct) || 0, 0), 100);
+  return Math.round(b * p) / 100;
+}
+
+/** Installment plan preview: interest, total payable and installment amounts (the last absorbs rounding). */
+export function installmentPlan(base: number, pct: number, count: number, deduct = 0) {
+  const charge = financeCharge(base, pct);
+  const total = Math.max((Number(base) || 0) + charge - Math.max(Number(deduct) || 0, 0), 0);
+  const n = Math.max(Math.floor(Number(count) || 0), 0);
+  const per = n > 0 ? Math.floor((total / n) * 100) / 100 : 0;
+  const last = n > 0 ? Math.round((total - per * (n - 1)) * 100) / 100 : 0;
+  return { charge, total, count: n, per, last };
 }
 
 /** Verified deposits only count toward confirming a reservation. */

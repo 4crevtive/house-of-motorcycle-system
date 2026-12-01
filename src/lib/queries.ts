@@ -85,6 +85,21 @@ export function useCustomerOptions() {
   });
 }
 
+/**
+ * Whether the database has the installment finance-charge migration (0005).
+ * Screens hide the interest input until the column exists so selling keeps working.
+ */
+export function useFinanceChargeSupport() {
+  return useQuery({
+    queryKey: ["finance-charge-support"],
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { error } = await supabase.from("sales_invoices").select("finance_charge").limit(1);
+      return !error;
+    },
+  });
+}
+
 export function useOpenLeadsForCustomer(customerId: string | null | undefined) {
   return useQuery({
     queryKey: ["customer-open-leads", customerId],

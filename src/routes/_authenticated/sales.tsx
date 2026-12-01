@@ -7,11 +7,14 @@ import { z } from "zod";
 import {
   AlertTriangle,
   BadgeCheck,
+  CreditCard,
+  FilePlus2,
   Loader2,
   PackageCheck,
   Plus,
   Receipt,
   Trash2,
+  UserPlus,
   Wallet,
   XCircle,
 } from "lucide-react";
@@ -50,10 +53,13 @@ import {
   DELIVERY_CHECKLIST,
   INVOICE_STATUSES,
   SALE_PAYMENT_TYPES,
+  cairoToday,
+  formatDate,
   formatDateTime,
   formatMoney,
   formatNumber,
   discountLimitPct,
+  installmentPlan,
   invoiceApproval,
   invoiceBalance,
   invoiceTotals,
@@ -64,13 +70,20 @@ import {
 import { errorMessage, usePermissions, useStaffName } from "@/lib/session";
 import {
   useAvailableUnits,
+  useFinanceChargeSupport,
   useOpenLeadsForCustomer,
   useSettings,
   variantLabel,
 } from "@/lib/queries";
+import { CustomerQuickAdd } from "@/components/app/CustomerQuickAdd";
 
 export const Route = createFileRoute("/_authenticated/sales")({
-  validateSearch: z.object({ id: z.string().optional(), from: z.string().optional() }),
+  validateSearch: z.object({
+    id: z.string().optional(),
+    from: z.string().optional(),
+    customer: z.string().optional(),
+    create: z.string().optional(),
+  }),
   head: () => ({
     meta: brandPageMeta(
       "المبيعات والفواتير",
@@ -91,6 +104,7 @@ function useInvoices() {
         .from("sales_invoices")
         .select(
           `*, customers(id, full_name, customer_code), leads(id, lead_number), reservations(id, reservation_number),
+           installment_contracts(id, contract_number),
            sales_invoice_lines(id, vehicle_unit_id, list_price, minimum_price, unit_price, vehicle_units(${UNIT_SELECT})),
            payments(id, receipt_number, amount, method, reference, status, received_at, received_by, void_reason)`,
         )
@@ -119,16 +133,26 @@ function useInvalidateSales() {
 
 function SalesPage() {
   const perms = usePermissions();
-  const { id, from } = Route.useSearch();
+  const { id, from, customer: customerParam, create } = Route.useSearch();
   const navigate = useNavigate({ from: "/sales" });
   const invoices = useInvoices();
   const [newOpen, setNewOpen] = useState(false);
+  const [customerOpen, setCustomerOpen] = useState(false);
+  const [pickedCustomer, setPickedCustomer] = useState<string | undefined>(customerParam);
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
 
   useEffect(() => {
-    if (from) setNewOpen(true);
-  }, [from]);
+    if (from || create || customerParam) setNewOpen(true);
+  }, [from, create, customerParam]);
+
+  useEffect(() => {
+    if (customerParam) setPickedCustomer(customerParam);
+  }, [customerParam]);
+
+  const closeSearch = () => {
+    if (from || create || customerParam) navigate({ search: {} });
+  };
 
   const all = invoices.data ?? [];
   const monthStart = new Date();
@@ -168,9 +192,14 @@ function SalesPage() {
         description="اعتماد البيع منفصل عن التحصيل ومنفصل عن التسليم. الخصم فوق حدك يذهب لموافقة المدير."
         actions={
           perms.isCrmUser && (
-            <Button onClick={() => setNewOpen(true)}>
-              <Plus /> فاتورة جديدة
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" onClick={() => setCustomerOpen(true)}>
+                <UserPlus /> عميل جديد
+              </Button>
+              <Button onClick={() => setNewOpen(true)}>
+                <Plus /> بيع جديد
+              </Button>
+            </div>
           )
         }
       />
@@ -299,15 +328,30 @@ function SalesPage() {
       <NewInvoiceDialog
         open={newOpen}
         fromReservation={from}
+        initialCustomer={pickedCustomer}
         onOpenChange={(o) => {
           setNewOpen(o);
-          if (!o && from) navigate({ search: {} });
+          if (!o) {
+            setPickedCustomer(undefined);
+            closeSearch();
+          }
         }}
-        onCreated={(iid) => navigate({ search: { id: iid } })}
+        onCreated={(iid) => {
+          setPickedCustomer(undefined);
+          navigate({ search: { id: iid } });
+        }}
       />
       <InvoiceSheet
         invoice={all.find((i) => i.id === id)}
         onClose={() => navigate({ search: {} })}
+      />
+      <CustomerQuickAdd
+        open={customerOpen}
+        onOpenChange={setCustomerOpen}
+        onCreated={(c) => {
+          setPickedCustomer(c.id);
+          setNewOpen(true);
+        }}
       />
     </div>
   );
@@ -344,15 +388,18 @@ function NewInvoiceDialog({
   open,
   onOpenChange,
   fromReservation,
+  initialCustomer,
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   fromReservation?: string | undefined;
+  initialCustomer?: string | undefined;
   onCreated: (id: string) => void;
 }) {
   const perms = usePermissions();
   const settings = settingsFromRows(useSettings().data);
+  const interestSupport = useFinanceChargeSupport().data ?? false;
   const units = useAvailableUnits(open);
   const reservations = useConfirmedReservations(open);
   const invalidate = useInvalidateSales();
@@ -363,8 +410,21 @@ function NewInvoiceDialog({
   const [paymentType, setPaymentType] = useState("cash");
   const [discountReason, setDiscountReason] = useState("");
   const [notes, setNotes] = useState("");
+  const [count, setCount] = useState("12");
+  const [interval, setInterval] = useState("1");
+  const [pct, setPct] = useState("0");
+  const [gName, setGName] = useState("");
+  const [gPhone, setGPhone] = useState("");
+  const [firstDue, setFirstDue] = useState(() => {
+    const d = new Date(cairoToday() + "T00:00:00Z");
+    d.setUTCMonth(d.getUTCMonth() + 1);
+    return d.toISOString().slice(0, 10);
+  });
   const leads = useOpenLeadsForCustomer(customerId || null);
   const reservation = reservations.data?.find((r) => r.id === reservationId);
+  const canPlan = perms.canFinance || perms.isManager;
+  const maxCount = settings.installment_max_months || 36;
+  const maxPct = settings.installment_interest_max_pct || 50;
 
   function reset() {
     setReservationId("");
@@ -374,6 +434,11 @@ function NewInvoiceDialog({
     setPaymentType("cash");
     setDiscountReason("");
     setNotes("");
+    setCount("12");
+    setInterval("1");
+    setPct("0");
+    setGName("");
+    setGPhone("");
   }
 
   function applyReservation(rid: string) {
@@ -404,6 +469,10 @@ function NewInvoiceDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, fromReservation, reservations.data]);
 
+  useEffect(() => {
+    if (open && initialCustomer) setCustomerId(initialCustomer);
+  }, [open, initialCustomer]);
+
   const inputs: InvoiceLineInput[] = lines.map((l) => ({
     listPrice: l.listPrice,
     minimumPrice: l.minimumPrice,
@@ -413,9 +482,41 @@ function NewInvoiceDialog({
   const approval = invoiceApproval(perms.roles, settings, inputs);
   const deposit = reservation ? verifiedDeposit(reservation.payments) : 0;
   const pickable = (units.data ?? []).filter((u) => !lines.some((l) => l.unitId === u.id));
+  const plan = installmentPlan(totals.total, Number(pct) || 0, Number(count) || 0, deposit);
+  const wantsPlan = paymentType === "installments" && canPlan;
 
   const m = useMutation({
     mutationFn: async () => {
+      if (wantsPlan && !approval.needsApproval && interestSupport) {
+        const { data, error } = await supabase.rpc("create_installment_sale", {
+          p_customer_id: customerId,
+          p_lead_id: (leadId || null) as string,
+          p_reservation_id: (reservationId || null) as string,
+          p_unit_ids: lines.map((l) => l.unitId),
+          p_prices: lines.map((l) => Number(l.price)),
+          p_discount_reason: discountReason,
+          p_notes: notes,
+          p_count: Number(count),
+          p_first_due: firstDue,
+          p_interval_months: Number(interval),
+          p_interest_pct: Number(pct) || 0,
+          p_guarantor_name: gName,
+          p_guarantor_phone: gPhone,
+        });
+        if (error) throw error;
+        const r = data as unknown as {
+          invoice_id: string;
+          contract_id: string | null;
+          needs_approval: boolean;
+        };
+        return {
+          id: r.invoice_id,
+          needsApproval: r.needs_approval,
+          planCreated: !!r.contract_id,
+          planError: null as string | null,
+        };
+      }
+
       const { data, error } = await supabase.rpc("create_invoice", {
         p_customer_id: customerId,
         p_lead_id: (leadId || null) as string,
@@ -427,14 +528,55 @@ function NewInvoiceDialog({
         p_notes: notes,
       });
       if (error) throw error;
-      return data;
+      const iid = data as string | null;
+      if (!iid || !wantsPlan || approval.needsApproval) {
+        return {
+          id: iid,
+          needsApproval: approval.needsApproval,
+          planCreated: false,
+          planError: null as string | null,
+        };
+      }
+      try {
+        const { error: contractError } = await supabase.rpc("create_installment_contract", {
+          p_invoice_id: iid,
+          p_count: Number(count),
+          p_first_due: firstDue,
+          p_interval_months: Number(interval),
+          p_guarantor_name: gName,
+          p_guarantor_phone: gPhone,
+          p_notes: "",
+        });
+        if (contractError) throw contractError;
+        return {
+          id: iid,
+          needsApproval: false,
+          planCreated: true,
+          planError: null as string | null,
+        };
+      } catch (e) {
+        return {
+          id: iid,
+          needsApproval: false,
+          planCreated: false,
+          planError: errorMessage(e),
+        };
+      }
     },
-    onSuccess: (iid) => {
-      toast.success(
-        approval.needsApproval
-          ? "تم إنشاء الفاتورة — بانتظار موافقة المدير على الخصم"
-          : "تم إنشاء الفاتورة واعتمادها",
-      );
+    onSuccess: ({ id: iid, needsApproval, planCreated, planError }) => {
+      if (planError) {
+        toast.warning(`تم إنشاء الفاتورة، لكن عقد التقسيط لم يُنشأ: ${planError}`, {
+          duration: 8000,
+        });
+      } else if (planCreated) {
+        toast.success("تم البيع وإنشاء عقد التقسيط بالأقساط والفائدة");
+      } else {
+        toast.success(
+          needsApproval
+            ? "تم إنشاء الفاتورة — بانتظار موافقة المدير على الخصم، ثم أنشئ العقد من التقسيط"
+            : "تم إنشاء الفاتورة واعتمادها",
+        );
+      }
       invalidate();
       reset();
       onOpenChange(false);
@@ -600,6 +742,91 @@ function NewInvoiceDialog({
             </FormField>
           </div>
 
+          {paymentType === "installments" &&
+            (canPlan ? (
+              <div className="space-y-3 rounded-xl border border-brand/25 bg-brand/[0.06] p-4">
+                <div className="flex items-center gap-2 text-sm font-semibold">
+                  <CreditCard className="h-4 w-4 text-brand-light" /> خطة التقسيط والفائدة
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <FormField label="عدد الأقساط *">
+                    <Input
+                      type="number"
+                      min={1}
+                      max={maxCount}
+                      value={count}
+                      onChange={(e) => setCount(e.target.value)}
+                      required
+                      dir="ltr"
+                    />
+                  </FormField>
+                  <FormField label="كل كام شهر">
+                    <Input
+                      type="number"
+                      min={1}
+                      max={12}
+                      value={interval}
+                      onChange={(e) => setInterval(e.target.value)}
+                      required
+                      dir="ltr"
+                    />
+                  </FormField>
+                  <FormField label="أول قسط *">
+                    <Input
+                      type="date"
+                      value={firstDue}
+                      onChange={(e) => setFirstDue(e.target.value)}
+                      required
+                      dir="ltr"
+                    />
+                  </FormField>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <FormField label={`نسبة الفائدة % (حتى ${formatNumber(maxPct)}%)`}>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={maxPct}
+                      step="0.01"
+                      value={pct}
+                      onChange={(e) => setPct(e.target.value)}
+                      dir="ltr"
+                      disabled={!interestSupport}
+                    />
+                    {!interestSupport && (
+                      <p className="text-[11px] text-warning">
+                        ميزة الفائدة تحتاج تطبيق تحديث قاعدة البيانات (migration 0005).
+                      </p>
+                    )}
+                  </FormField>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <FormField label="اسم الضامن">
+                      <Input value={gName} onChange={(e) => setGName(e.target.value)} />
+                    </FormField>
+                    <FormField label="موبايل الضامن">
+                      <Input value={gPhone} onChange={(e) => setGPhone(e.target.value)} dir="ltr" />
+                    </FormField>
+                  </div>
+                </div>
+                <div className="rounded-lg bg-black/25 p-3">
+                  <Row label="المبلغ الممول">{formatMoney(totals.total - deposit)}</Row>
+                  <Row label={`فائدة ${formatNumber(Number(pct) || 0)}%`}>
+                    {formatMoney(plan.charge)}
+                  </Row>
+                  <Row label="إجمالي التقسيط">{formatMoney(plan.total)}</Row>
+                  <Row label={`القسط × ${formatNumber(plan.count)}`}>
+                    {formatMoney(plan.per)}
+                    {plan.count > 1 && ` — الأخير ${formatMoney(plan.last)}`}
+                  </Row>
+                </div>
+              </div>
+            ) : (
+              <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+                الفاتورة ستُنشأ كتقسيط، وبعدها تُكمل الإدارة أو الحسابات عقد التقسيط والفائدة من صفحة
+                التقسيط.
+              </p>
+            ))}
+
           <div className="panel p-4">
             <Row label="إجمالي سعر القائمة">{formatMoney(totals.subtotal)}</Row>
             <Row label="الخصم">
@@ -607,7 +834,15 @@ function NewInvoiceDialog({
             </Row>
             <Row label="إجمالي الفاتورة">{formatMoney(totals.total)}</Row>
             {deposit > 0 && <Row label="عربون مخصوم">{formatMoney(deposit)}</Row>}
-            <Row label="المتبقي على العميل">{formatMoney(totals.total - deposit)}</Row>
+            {wantsPlan && Number(pct) > 0 && (
+              <>
+                <Row label="فائدة التقسيط">{formatMoney(plan.charge)}</Row>
+                <Row label="إجمالي التقسيط">{formatMoney(plan.total)}</Row>
+              </>
+            )}
+            <Row label="المتبقي على العميل">
+              {formatMoney(wantsPlan ? plan.total : totals.total - deposit)}
+            </Row>
           </div>
 
           {approval.needsApproval && (
@@ -626,9 +861,20 @@ function NewInvoiceDialog({
             </div>
           )}
 
-          <Button disabled={m.isPending || !customerId || lines.length === 0}>
+          <Button
+            disabled={
+              m.isPending ||
+              !customerId ||
+              lines.length === 0 ||
+              (wantsPlan && (plan.count < 1 || (Number(pct) > 0 && !interestSupport)))
+            }
+          >
             {m.isPending && <Loader2 className="animate-spin" />}{" "}
-            {approval.needsApproval ? "إرسال للموافقة" : "إنشاء واعتماد الفاتورة"}
+            {wantsPlan
+              ? "إنشاء البيع وعقد التقسيط"
+              : approval.needsApproval
+                ? "إرسال للموافقة"
+                : "إنشاء واعتماد الفاتورة"}
           </Button>
         </form>
       </DialogContent>
@@ -670,6 +916,9 @@ function InvoiceSheet({
   if (!i) return null;
   const balance = balanceOf(i);
   const cancelled = i.status === "cancelled";
+  const financeCharge = Number(i.finance_charge ?? 0);
+  const contractRows = i.installment_contracts;
+  const contract = Array.isArray(contractRows) ? contractRows[0] : contractRows;
 
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
@@ -764,7 +1013,10 @@ function InvoiceSheet({
           <div className="panel p-4">
             <Row label="إجمالي سعر القائمة">{formatMoney(i.subtotal)}</Row>
             <Row label="الخصم">{formatMoney(i.discount_amount)}</Row>
-            <Row label="إجمالي الفاتورة">{formatMoney(i.total)}</Row>
+            {financeCharge > 0 && <Row label="فائدة التقسيط">{formatMoney(financeCharge)}</Row>}
+            <Row label={financeCharge > 0 ? "الإجمالي شامل الفائدة" : "إجمالي الفاتورة"}>
+              {formatMoney(i.total)}
+            </Row>
             <Row label="عربون مخصوم">{formatMoney(i.deposit_applied)}</Row>
             <Row label="مدفوع على الفاتورة">
               {formatMoney(
@@ -787,6 +1039,23 @@ function InvoiceSheet({
                   <BadgeCheck /> اعتماد الخصم والفاتورة
                 </Button>
               )}
+              {i.payment_type === "installments" &&
+                i.status === "approved" &&
+                (contract ? (
+                  <Button variant="outline" asChild>
+                    <Link to="/installments" search={{ id: contract.id }}>
+                      <CreditCard /> عرض العقد {contract.contract_number}
+                    </Link>
+                  </Button>
+                ) : (
+                  (perms.canFinance || perms.isManager) && (
+                    <Button variant="outline" asChild>
+                      <Link to="/installments" search={{ invoice: i.id }}>
+                        <FilePlus2 /> إنشاء عقد تقسيط
+                      </Link>
+                    </Button>
+                  )
+                ))}
               {perms.canCollect && balance > 0 && (
                 <Button
                   variant={i.status === "approved" ? "default" : "secondary"}

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import {
@@ -60,7 +60,7 @@ import {
 } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/reservations")({
-  validateSearch: z.object({ id: z.string().optional() }),
+  validateSearch: z.object({ id: z.string().optional(), customer: z.string().optional() }),
   head: () => ({
     meta: brandPageMeta(
       "الحجوزات والعربون",
@@ -107,10 +107,10 @@ function useInvalidateSales() {
 
 function ReservationsPage() {
   const perms = usePermissions();
-  const { id } = Route.useSearch();
+  const { id, customer } = Route.useSearch();
   const navigate = useNavigate({ from: "/reservations" });
   const reservations = useReservations();
-  const [newOpen, setNewOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(!!customer);
   const [status, setStatus] = useState("active");
   const [q, setQ] = useState("");
 
@@ -263,7 +263,11 @@ function ReservationsPage() {
 
       <NewReservationDialog
         open={newOpen}
-        onOpenChange={setNewOpen}
+        initialCustomer={customer}
+        onOpenChange={(o) => {
+          setNewOpen(o);
+          if (!o && customer) navigate({ search: {} });
+        }}
         onCreated={(rid) => navigate({ search: { id: rid } })}
       />
       <ReservationSheet
@@ -278,19 +282,25 @@ function NewReservationDialog({
   open,
   onOpenChange,
   onCreated,
+  initialCustomer,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   onCreated: (id: string) => void;
+  initialCustomer?: string | undefined;
 }) {
   const settings = settingsFromRows(useSettings().data);
   const units = useAvailableUnits(open);
   const invalidate = useInvalidateSales();
-  const [customerId, setCustomerId] = useState("");
+  const [customerId, setCustomerId] = useState(initialCustomer ?? "");
   const [unitId, setUnitId] = useState("");
   const [price, setPrice] = useState("");
   const leads = useOpenLeadsForCustomer(customerId || null);
   const unit = units.data?.find((u) => u.id === unitId);
+
+  useEffect(() => {
+    if (open && initialCustomer) setCustomerId(initialCustomer);
+  }, [open, initialCustomer]);
 
   const m = useMutation({
     mutationFn: async (fd: FormData) => {

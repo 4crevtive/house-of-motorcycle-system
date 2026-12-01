@@ -36,6 +36,13 @@
       "when": 1793466158237,
       "tag": "0004_lock_cashbox_balance",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796083200000,
+      "tag": "0005_sales_customer_finance_charge",
+      "breakpoints": true
     }
   ]
 }

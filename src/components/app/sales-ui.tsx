@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Ban, CheckCircle2, Loader2 } from "lucide-react";
+import { Ban, CheckCircle2, Loader2, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import {
 } from "@/lib/domain";
 import { errorMessage, usePermissions, useStaffName } from "@/lib/session";
 import { useCustomerOptions } from "@/lib/queries";
+import { CustomerQuickAdd } from "@/components/app/CustomerQuickAdd";
 
 function StatusBadge({ map, status }: { map: Record<string, { label: string; tone: BadgeTone }>; status: string }) {
   const m = map[status] ?? { label: status, tone: "muted" as const };
@@ -33,9 +34,19 @@ export const DeliveryStatusBadge = ({ status }: { status: string }) => <StatusBa
 export const PaymentStatusBadge = ({ status }: { status: string }) => <StatusBadge map={PAYMENT_STATUSES} status={status} />;
 
 /** Search customers by name, code or phone and pick one. */
-export function CustomerPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+export function CustomerPicker({
+  value,
+  onChange,
+  allowCreate = true,
+}: {
+  value: string;
+  onChange: (id: string) => void;
+  allowCreate?: boolean;
+}) {
+  const perms = usePermissions();
   const { data, isLoading } = useCustomerOptions();
   const [q, setQ] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
   const options = useMemo(() => {
     const all = data ?? [];
     const t = q.trim();
@@ -53,7 +64,25 @@ export function CustomerPicker({ value, onChange }: { value: string; onChange: (
   }, [data, q, value]);
   return (
     <div className="space-y-2">
-      <Input placeholder="ابحث بالاسم أو الموبايل أو كود العميل" value={q} onChange={(e) => setQ(e.target.value)} dir="auto" />
+      <div className="flex items-center gap-2">
+        <Input
+          placeholder="ابحث بالاسم أو الموبايل أو كود العميل"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          dir="auto"
+          className="flex-1"
+        />
+        {allowCreate && perms.isCrmUser && (
+          <Button
+            type="button"
+            variant="secondary"
+            className="shrink-0"
+            onClick={() => setAddOpen(true)}
+          >
+            <UserPlus /> جديد
+          </Button>
+        )}
+      </div>
       <NativeSelect value={value} onChange={(e) => onChange(e.target.value)} required disabled={isLoading}>
         <option value="">{isLoading ? "جاري التحميل…" : options.length ? "— اختر العميل —" : "لا توجد نتائج"}</option>
         {options.map((c) => {
@@ -66,6 +95,14 @@ export function CustomerPicker({ value, onChange }: { value: string; onChange: (
           );
         })}
       </NativeSelect>
+      <CustomerQuickAdd
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        onCreated={(c) => {
+          setQ(c.full_name);
+          onChange(c.id);
+        }}
+      />
     </div>
   );
 }

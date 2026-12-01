@@ -1,14 +1,17 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { brandPageMeta } from "@/lib/route-meta";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Contact } from "lucide-react";
+import { Contact, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, NativeSelect, PageHeader, TableShell } from "@/components/app/ui";
+import { CustomerQuickAdd } from "@/components/app/CustomerQuickAdd";
 import { CUSTOMER_TYPES, formatDate, normalizePhone } from "@/lib/domain";
+import { usePermissions } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/customers/")({
   head: () => ({
@@ -18,8 +21,11 @@ export const Route = createFileRoute("/_authenticated/customers/")({
 });
 
 function CustomersPage() {
+  const perms = usePermissions();
+  const navigate = useNavigate({ from: "/customers/" });
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
   const customers = useQuery({
     queryKey: ["customers", "list"],
     queryFn: async () => {
@@ -56,6 +62,13 @@ function CustomersPage() {
       <PageHeader
         title="ملفات العملاء"
         description="سجل واحد لكل عميل مهما تعددت الفرص أو أرقام الهاتف"
+        actions={
+          perms.isCrmUser && (
+            <Button onClick={() => setAddOpen(true)}>
+              <UserPlus /> عميل جديد
+            </Button>
+          )
+        }
       />
       <div className="filter-bar mb-4 grid gap-2 sm:grid-cols-3">
         <Input
@@ -98,7 +111,11 @@ function CustomersPage() {
             </thead>
             <tbody>
               {rows.map((c) => (
-                <tr key={c.id} className="border-t">
+                <tr
+                  key={c.id}
+                  className="cursor-pointer border-t hover:bg-accent/20"
+                  onClick={() => navigate({ to: "/customers/$id", params: { id: c.id } })}
+                >
                   <td className="p-3 font-mono text-xs">
                     <Link
                       to="/customers/$id"
@@ -129,6 +146,12 @@ function CustomersPage() {
           </table>
         </TableShell>
       )}
+
+      <CustomerQuickAdd
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        onCreated={(c) => navigate({ to: "/customers/$id", params: { id: c.id } })}
+      />
     </div>
   );
 }

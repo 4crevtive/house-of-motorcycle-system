@@ -109,7 +109,13 @@ describe("payment permissions", () => {
   });
 });
 
-import { agingBucket, allocateSchedule, commissionAmount } from "./domain";
+import {
+  agingBucket,
+  allocateSchedule,
+  commissionAmount,
+  financeCharge,
+  installmentPlan,
+} from "./domain";
 
 describe("installment schedule allocation", () => {
   const rows = [
@@ -133,5 +139,22 @@ describe("installment schedule allocation", () => {
 describe("commission", () => {
   it("is percent of invoice total plus fixed per unit", () => {
     expect(commissionAmount(50000, 2, { pct: 1, fixed_per_unit: 100 })).toBe(700);
+  });
+});
+
+describe("installment interest", () => {
+  it("computes a flat finance charge rounded to piasters", () => {
+    expect(financeCharge(100000, 12)).toBe(12000);
+    expect(financeCharge(99000, 7.5)).toBe(7425);
+  });
+  it("builds a plan whose installments add up to principal + interest", () => {
+    const p = installmentPlan(100000, 10, 12);
+    expect([p.charge, p.total, p.count]).toEqual([10000, 110000, 12]);
+    expect(p.per).toBe(9166.66);
+    expect(Math.round((p.per * 11 + p.last) * 100) / 100).toBe(110000);
+  });
+  it("never returns negative amounts or a zero count", () => {
+    expect(financeCharge(-5, -10)).toBe(0);
+    expect(installmentPlan(5000, 5, 0)).toMatchObject({ count: 0, per: 0, last: 0 });
   });
 });

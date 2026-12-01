@@ -1428,6 +1428,7 @@ export type Database = {
           deposit_applied: number
           discount_amount: number
           discount_reason: string | null
+          finance_charge: number
           id: string
           invoice_number: string
           lead_id: string | null
@@ -1456,6 +1457,7 @@ export type Database = {
           deposit_applied?: number
           discount_amount?: number
           discount_reason?: string | null
+          finance_charge?: number
           id?: string
           invoice_number?: string
           lead_id?: string | null
@@ -1483,6 +1485,7 @@ export type Database = {
           deposit_applied?: number
           discount_amount?: number
           discount_reason?: string | null
+          finance_charge?: number
           id?: string
           invoice_number?: string
           lead_id?: string | null
@@ -1976,6 +1979,16 @@ export type Database = {
         Args: { p_cashbox_id: string; p_counted: number; p_notes: string }
         Returns: undefined
       }
+      create_customer: {
+        Args: {
+          p_city?: string
+          p_customer_type?: string
+          p_full_name: string
+          p_notes?: string
+          p_phone: string
+        }
+        Returns: Json
+      }
       create_installment_contract: {
         Args: {
           p_count: number
@@ -1987,6 +2000,24 @@ export type Database = {
           p_notes: string
         }
         Returns: string
+      }
+      create_installment_sale: {
+        Args: {
+          p_count: number
+          p_customer_id: string
+          p_discount_reason: string
+          p_first_due: string
+          p_guarantor_name: string
+          p_guarantor_phone: string
+          p_interest_pct: number
+          p_interval_months: number
+          p_lead_id: string
+          p_notes: string
+          p_prices: number[]
+          p_reservation_id: string
+          p_unit_ids: string[]
+        }
+        Returns: Json
       }
       create_invoice: {
         Args: {
@@ -2139,6 +2170,10 @@ export type Database = {
       }
       reservation_verified_deposit: {
         Args: { _reservation_id: string }
+        Returns: number
+      }
+      set_invoice_finance_pct: {
+        Args: { p_invoice_id: string; p_pct: number }
         Returns: number
       }
       transfer_cash: {

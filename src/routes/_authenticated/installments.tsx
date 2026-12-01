@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { brandPageMeta } from "@/lib/route-meta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import {
@@ -38,15 +38,20 @@ import {
   formatDate,
   formatMoney,
   formatNumber,
+  installmentPlan,
   invoiceBalance,
   settingsFromRows,
   type AllocatedRow,
 } from "@/lib/domain";
 import { errorMessage, usePermissions } from "@/lib/session";
-import { useSettings } from "@/lib/queries";
+import { useFinanceChargeSupport, useSettings } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/installments")({
-  validateSearch: z.object({ id: z.string().optional() }),
+  validateSearch: z.object({
+    id: z.string().optional(),
+    invoice: z.string().optional(),
+    customer: z.string().optional(),
+  }),
   head: () => ({
     meta: brandPageMeta(
       "التقسيط والتحصيل",
@@ -97,7 +102,7 @@ function useAwaitingContract(enabled: boolean) {
       const { data, error } = await supabase
         .from("sales_invoices")
         .select(
-          `id, invoice_number, total, deposit_applied, created_at, customers(full_name), installment_contracts(id), payments(amount, status)`,
+          `id, invoice_number, customer_id, total, deposit_applied, created_at, customers(full_name), installment_contracts(id), payments(amount, status)`,
         )
         .eq("status", "approved")
         .eq("payment_type", "installments")
@@ -120,20 +125,57 @@ function useInvalidate() {
   return () => {
     qc.invalidateQueries({ queryKey: ["installments"] });
     qc.invalidateQueries({ queryKey: ["invoices"] });
+    qc.invalidateQueries({ queryKey: ["invoice-finance"] });
   };
+}
+
+/** Interest stored on the invoice (only queried when the DB has the 0005 migration). */
+function useInvoiceFinance(invoiceId: string | undefined, enabled: boolean) {
+  const support = useFinanceChargeSupport().data ?? false;
+  return useQuery({
+    queryKey: ["invoice-finance", invoiceId],
+    enabled: enabled && support && !!invoiceId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("sales_invoices")
+        .select("finance_charge")
+        .eq("id", invoiceId as string)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
 }
 
 function InstallmentsPage() {
   const perms = usePermissions();
-  const { id } = Route.useSearch();
+  const { id, invoice: invoiceParam, customer: customerFilter } = Route.useSearch();
   const navigate = useNavigate({ from: "/installments" });
   const contracts = useContracts();
   const canCreate = perms.canFinance || perms.isManager;
   const awaiting = useAwaitingContract(canCreate);
-  const [creating, setCreating] = useState<{ id: string; number: string; balance: number } | null>(
-    null,
-  );
+  const [creating, setCreating] = useState<{
+    id: string;
+    number: string;
+    balance: number;
+    total: number;
+  } | null>(null);
   const [q, setQ] = useState("");
+  const handledInvoice = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!invoiceParam || handledInvoice.current === invoiceParam) return;
+    const row = awaiting.data?.find((i) => i.id === invoiceParam);
+    if (row) {
+      handledInvoice.current = invoiceParam;
+      setCreating({
+        id: row.id,
+        number: row.invoice_number,
+        balance: row.balance,
+        total: row.total,
+      });
+    }
+  }, [invoiceParam, awaiting.data]);
 
   const all = contracts.data ?? [];
   const overdue = useMemo(
@@ -153,6 +195,7 @@ function InstallmentsPage() {
       .reduce((s, o) => s + o.row.remaining, 0),
   }));
   const shown = all.filter((c) => {
+    if (customerFilter && c.customer_id !== customerFilter) return false;
     const t = q.trim();
     return (
       !t ||
@@ -160,6 +203,9 @@ function InstallmentsPage() {
       (c.customers?.full_name ?? "").includes(t)
     );
   });
+  const awaitingRows = (awaiting.data ?? []).filter(
+    (i) => !customerFilter || i.customer_id === customerFilter,
+  );
 
   return (
     <div>
@@ -213,7 +259,12 @@ function InstallmentsPage() {
                 <Button
                   size="sm"
                   onClick={() =>
-                    setCreating({ id: i.id, number: i.invoice_number, balance: i.balance })
+                    setCreating({
+                      id: i.id,
+                      number: i.invoice_number,
+                      balance: i.balance,
+                      total: i.total,
+                    })
                   }
                 >
                   <FilePlus2 /> إنشاء عقد تقسيط
@@ -360,13 +411,16 @@ function InstallmentsPage() {
 
 function ScheduleForm({
   balance,
+  deduct = 0,
   onSubmit,
   pending,
   submitLabel,
   withGuarantor,
   withReason,
+  withInterest,
 }: {
   balance: number;
+  deduct?: number;
   onSubmit: (v: {
     count: number;
     first: string;
@@ -374,17 +428,23 @@ function ScheduleForm({
     gName: string;
     gPhone: string;
     notes: string;
+    pct?: number;
   }) => void;
   pending: boolean;
   submitLabel: string;
   withGuarantor?: boolean;
   withReason?: boolean;
+  withInterest?: boolean;
 }) {
   const settings = settingsFromRows(useSettings().data);
+  const interestSupport = useFinanceChargeSupport().data ?? false;
   const [count, setCount] = useState("12");
   const [interval, setInterval] = useState("1");
+  const [pct, setPct] = useState("0");
+  const maxPct = settings.installment_interest_max_pct || 50;
   const n = Math.max(Number(count) || 0, 0);
-  const per = n > 0 ? Math.floor(balance / n) : 0;
+  const useInterest = !!withInterest && interestSupport;
+  const plan = installmentPlan(balance, useInterest ? Number(pct) || 0 : 0, n, deduct);
   return (
     <form
       className="grid gap-4"
@@ -398,6 +458,7 @@ function ScheduleForm({
           gName: String(fd.get("g_name") || ""),
           gPhone: String(fd.get("g_phone") || ""),
           notes: String(fd.get("notes") || ""),
+          pct: useInterest ? Number(pct) || 0 : 0,
         });
       }}
     >
@@ -428,9 +489,28 @@ function ScheduleForm({
           <Input name="first" type="date" required dir="ltr" />
         </FormField>
       </div>
+      {useInterest && (
+        <FormField label={`نسبة الفائدة % (حتى ${formatNumber(maxPct)}%)`}>
+          <Input
+            type="number"
+            min={0}
+            max={maxPct}
+            step="0.01"
+            value={pct}
+            onChange={(e) => setPct(e.target.value)}
+            dir="ltr"
+          />
+        </FormField>
+      )}
       <div className="rounded-lg border bg-surface-2/40 p-3 text-sm">
-        المبلغ المقسط {formatMoney(balance)} — {formatNumber(n)} قسط × {formatMoney(per)}
-        {n > 1 && ` (الأخير ${formatMoney(balance - per * (n - 1))})`}
+        <Row label="المبلغ الممول">{formatMoney(Math.max(balance - deduct, 0))}</Row>
+        {plan.charge > 0 && (
+          <Row label={`فائدة ${formatNumber(Number(pct) || 0)}%`}>{formatMoney(plan.charge)}</Row>
+        )}
+        <Row label="إجمالي التقسيط">{formatMoney(plan.total)}</Row>
+        <Row label={`${formatNumber(n)} قسط × ${formatMoney(plan.per)}`}>
+          {n > 1 ? `الأخير ${formatMoney(plan.last)}` : ""}
+        </Row>
       </div>
       {withGuarantor && (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -457,7 +537,7 @@ function ContractDialog({
   onClose,
   onCreated,
 }: {
-  invoice: { id: string; number: string; balance: number };
+  invoice: { id: string; number: string; balance: number; total: number };
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
@@ -470,7 +550,16 @@ function ContractDialog({
       gName: string;
       gPhone: string;
       notes: string;
+      pct?: number;
     }) => {
+      const pct = v.pct ?? 0;
+      if (pct > 0) {
+        const { error: chargeError } = await supabase.rpc("set_invoice_finance_pct", {
+          p_invoice_id: invoice.id,
+          p_pct: pct,
+        });
+        if (chargeError) throw chargeError;
+      }
       const { data, error } = await supabase.rpc("create_installment_contract", {
         p_invoice_id: invoice.id,
         p_count: v.count,
@@ -497,15 +586,18 @@ function ContractDialog({
         <DialogHeader>
           <DialogTitle>عقد تقسيط للفاتورة {invoice.number}</DialogTitle>
           <DialogDescription>
-            المقدم والعربون المدفوعين يُخصمان أولًا، والمتبقي يُقسط.
+            المقدم والعربون المدفوعين يُخصمان أولًا. يمكنك إضافة فائدة على المبلغ المتبقي قبل إنشاء
+            العقد.
           </DialogDescription>
         </DialogHeader>
         <ScheduleForm
-          balance={invoice.balance}
+          balance={invoice.total}
+          deduct={Math.max(invoice.total - invoice.balance, 0)}
           onSubmit={(v) => m.mutate(v)}
           pending={m.isPending}
           submitLabel="إنشاء العقد"
           withGuarantor
+          withInterest
         />
       </DialogContent>
     </Dialog>
@@ -541,7 +633,10 @@ function ContractSheet({
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
+  const invoiceFinance = useInvoiceFinance(c?.invoice_id, !!c);
   if (!c) return null;
+  const finance = Number(invoiceFinance.data?.finance_charge ?? 0);
+  const invoiceTotal = Number(c.sales_invoices?.total ?? 0);
   const versions = [...new Set(c.installment_schedule.map((s) => s.version))]
     .filter((v) => v !== c.current_version)
     .sort((a, b) => b - a);
@@ -576,6 +671,17 @@ function ContractSheet({
             <Row label="الفاتورة">
               <span dir="ltr">{c.sales_invoices?.invoice_number}</span>
             </Row>
+            {finance > 0 && (
+              <>
+                <Row label="قيمة الفاتورة قبل الفائدة">
+                  {formatMoney(Math.max(invoiceTotal - finance, 0))}
+                </Row>
+                <Row label="فائدة التقسيط">
+                  <span className="text-warning">{formatMoney(finance)}</span>
+                </Row>
+              </>
+            )}
+            <Row label="إجمالي الفاتورة">{formatMoney(invoiceTotal)}</Row>
             <Row label="المبلغ المقسط (النسخة الحالية)">{formatMoney(c.financed_amount)}</Row>
             <Row label="المتبقي على الفاتورة">{formatMoney(c.balance)}</Row>
             {c.guarantor_name && (
